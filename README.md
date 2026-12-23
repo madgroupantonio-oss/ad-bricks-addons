@@ -16,4 +16,4 @@ Plugin > Aggiungi nuovo > Carica plugin, poi Impostazioni > AD Addons.
 
 ## Pubblicare una versione
 1. Aggiorna il numero in `ad-bricks-addons.php` (intestazione e costante) e aggiungi la sezione in `CHANGELOG.md`.
-2. Crea e carica il tag, per esempio `0.3.1`: GitHub prepara lo zip e i siti vedono l'aggiornamento entro circa 12 ore.
+2. Carica le modifiche su `main`, poi su GitHub apri Actions > Pubblica versione > Run workflow. GitHub crea tag e zip, e i siti vedono l'aggiornamento entro circa 12 ore.

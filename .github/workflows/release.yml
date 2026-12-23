@@ -1,7 +1,9 @@
-# Quando arriva un tag x.y.z crea la versione su GitHub: i siti la vedono da soli.
+# Crea la versione su GitHub: i siti la vedono da soli.
+# Si avvia a mano (Actions > Pubblica versione > Run workflow) o caricando un tag x.y.z.
 name: Pubblica versione
 
 on:
+  workflow_dispatch:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
 
@@ -10,10 +12,22 @@ permissions:
 
 jobs:
   release:
+    # A mano si pubblica solo da main.
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash bin/build-release.sh "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" dist/ad-bricks-addons.zip dist/update.json --verify-tag --title "$GITHUB_REF_NAME" --notes-file dist/notes.md
+      - name: Leggi la versione
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version="$GITHUB_REF_NAME"
+          else
+            version=$(sed -n 's/^ \* Version: //p' ad-bricks-addons.php)
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Prepara zip e update.json
+        run: bash bin/build-release.sh "$VERSION"
+      - name: Pubblica
+        run: gh release create "$VERSION" dist/ad-bricks-addons.zip dist/update.json --target "$GITHUB_SHA" --title "$VERSION" --notes-file dist/notes.md
         env:
           GH_TOKEN: ${{ github.token }}
