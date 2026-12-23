@@ -1,0 +1,8 @@
+# Documenti interni: il repository è pubblico
+CLAUDE.md
+docs/
+scheda-evento-mockup.html
+
+dist/
+node_modules/
+*.zip
