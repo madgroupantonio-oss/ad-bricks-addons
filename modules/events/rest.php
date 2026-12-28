@@ -61,8 +61,14 @@ function ad_events_register_routes() {
 function ad_events_rest_em( $request ) {
 	require_once __DIR__ . '/em/run.php';
 	$action = 'POST' === $request->get_method() ? $request['action'] : '';
+	if ( isset( $request['nocountry'] ) ) {
+		update_option( 'ad_em', array( 'nocountry' => $request['nocountry'] ? 1 : 0 ) + ad_em_state() );
+	}
 	if ( 'run' === $action ) {
 		return ad_em_run();
+	}
+	if ( 'repair' === $action ) {
+		return ad_em_repair();
 	}
 	if ( 'map' === $action ) {
 		return ad_em_find_map();

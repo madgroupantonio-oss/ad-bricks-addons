@@ -69,7 +69,7 @@ Nel modello aggiungi **SupermegaYeah Scheda evento**. La galleria può essere un
 
 La mappa usa OpenStreetMap e il segnaposto dell'evento. Se molti eventi non hanno il segnaposto, in **Impostazioni > Mappa** scegli **Google Maps**, che cerca l'indirizzo da sola.
 
-Se costruisci due cicli con **Query eventi** nella stessa pagina, il numero di pagina muove solo il ciclo scelto nell'elemento Paginazione di Bricks.
+Se costruisci due cicli con **Query eventi** nella stessa pagina, il numero di pagina muove solo il ciclo scelto nell'elemento Paginazione di Bricks. L'elemento Paginazione funziona con Bricks 2.2 o successivo.
 
 ### Prenotazioni ed email
 
@@ -110,7 +110,8 @@ Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Man
 | --- | --- |
 | Titolo, testo, immagine, categorie con il colore, tag, SEO | Uguali |
 | Eventi che si ripetono | Un evento solo con tutte le sue date. Le date con un testo diverso restano eventi a sé |
-| Luoghi | Nome, indirizzo e mappa dentro ogni evento |
+| Luoghi | Nome, indirizzo e mappa dentro ogni evento. Se non vuoi il paese alla fine degli indirizzi, attiva **Lascia il paese fuori dagli indirizzi** |
+| Eventi segnati "tutto il giorno" ma con un orario | Tengono l'orario |
 | Campi personalizzati | Campi in più, modificabili nella schermata Eventi |
 | Galleria | Nella galleria dell'evento. Se manca un'immagine le altre arrivano, e **Da sapere** dice dove |
 | Prenotazioni | Con nome, posti e stato. Quelle in attesa hanno una nota |
@@ -119,5 +120,7 @@ Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Man
 Se il sito ha del codice scritto apposta che chiama Events Manager, va cambiato prima di disattivarlo: altrimenti il sito può andare in errore. La scheda dice dove si trova.
 
 I codici `[event]`, `[events_list]` e `[events_calendar]` continuano a funzionare, con i loro segnaposto più comuni. Gli altri codici di Events Manager restano vuoti.
+
+Se hai importato con una versione precedente, nella scheda può comparire **Correggi gli eventi importati**. Il pulsante sistema luoghi, orari e indirizzi degli eventi che ci sono già, senza importarli di nuovo. Quello che hai cambiato a mano resta.
 
 Per tornare indietro riattiva Events Manager. **Annulla l'importazione** mette nel cestino gli eventi e i modelli creati.

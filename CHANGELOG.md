@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.15.1
+- Eventi: l'elemento Paginazione di Bricks mostra i numeri di pagina anche per i cicli con Query eventi. Serve Bricks 2.2 o successivo.
+- Passaggio da Events Manager: niente più barra davanti all'apostrofo nei nomi dei luoghi e negli indirizzi.
+- Passaggio da Events Manager: gli eventi segnati "tutto il giorno" ma con un orario vero tengono l'orario.
+- Passaggio da Events Manager: opzione per lasciare il paese fuori dagli indirizzi.
+- Passaggio da Events Manager: il pulsante "Correggi gli eventi importati" sistema quelli già presenti, senza importarli di nuovo e senza toccare le modifiche fatte a mano.
+
 ## 0.15.0
 - Eventi: due layout nuovi, "Righe con la data colorata" ed "Elenco piccolo con immagine".
 - Eventi: il calendario può avere giorni sempre cliccabili, immagini negli eventi del giorno, pulsante Oggi, scelta del mese, giorni dei mesi vicini, finestra al clic, apertura sull'ultimo mese con eventi.

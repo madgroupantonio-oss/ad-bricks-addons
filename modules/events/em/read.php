@@ -175,43 +175,68 @@ function ad_em_units() {
 	return compact( 'units', 'skipped' );
 }
 
-/** Luogo di Events Manager, già unito in nome, indirizzo e coordinate. */
-function ad_em_place( $id ) {
+/** Riga di un luogo. Events Manager salva i testi con la barra davanti agli apostrofi: qui si toglie. */
+function ad_em_place_row( $id, $raw = false ) {
 	global $wpdb;
 	static $cache = array();
 	$id    = (int) $id;
 	$table = ad_em_table( 'locations' );
 	if ( ! $id || ! $table ) {
+		return null;
+	}
+	if ( ! array_key_exists( $id, $cache ) ) {
+		$cache[ $id ] = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE location_id = %d", $id ) );
+	}
+	return $cache[ $id ] && ! $raw ? (object) wp_unslash( (array) $cache[ $id ] ) : $cache[ $id ];
+}
+
+/** Nome del paese, vuoto se non c'è. */
+function ad_em_country( $row, $locale = '' ) {
+	$code = (string) $row->location_country;
+	return $code && class_exists( 'Locale' ) ? (string) Locale::getDisplayRegion( '-' . $code, $locale ? $locale : get_locale() ) : $code;
+}
+
+/** Indirizzo su una riga. */
+function ad_em_address( $row, $country = '' ) {
+	$town = trim( $row->location_postcode . ' ' . $row->location_town );
+	if ( $row->location_state && $row->location_state !== $row->location_town ) {
+		$town .= strlen( $row->location_state ) <= 3 ? ' (' . $row->location_state . ')' : ', ' . $row->location_state;
+	}
+	return implode( ', ', array_filter( array_map( 'trim', array( (string) $row->location_address, $town, $country ) ) ) );
+}
+
+/** Il paese si scrive solo se è all'estero e se non si è scelto di lasciarlo fuori. */
+function ad_em_place_country( $row ) {
+	return in_array( $row->location_country, array( '', null, 'IT', ad_em_option( 'location_default_country' ) ), true ) ? '' : ad_em_country( $row );
+}
+
+/** Luogo di Events Manager, già unito in nome, indirizzo e coordinate. */
+function ad_em_place( $id ) {
+	$row = ad_em_place_row( $id );
+	if ( ! $row ) {
 		return array();
 	}
-	if ( ! isset( $cache[ $id ] ) ) {
-		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $table WHERE location_id = %d", $id ) );
-		$town = $row ? trim( $row->location_postcode . ' ' . $row->location_town ) : '';
-		if ( $row && $row->location_state && $row->location_state !== $row->location_town ) {
-			$town .= strlen( $row->location_state ) <= 3 ? ' (' . $row->location_state . ')' : ', ' . $row->location_state;
-		}
-		$country = $row && $row->location_country && ! in_array( $row->location_country, array( 'IT', ad_em_option( 'location_default_country' ) ), true ) ? $row->location_country : '';
-		if ( $country && class_exists( 'Locale' ) ) {
-			$country = Locale::getDisplayRegion( '-' . $country, get_locale() );
-		}
-		$cache[ $id ] = $row ? array(
-			'post'    => (int) $row->post_id,
-			'place'   => (string) $row->location_name,
-			'parts'   => array(
-				'ADDRESS'  => (string) $row->location_address,
-				'TOWN'     => (string) $row->location_town,
-				'POSTCODE' => (string) $row->location_postcode,
-				'STATE'    => (string) $row->location_state,
-				'REGION'   => (string) $row->location_region,
-				'COUNTRY'  => $row->location_country && class_exists( 'Locale' ) ? Locale::getDisplayRegion( '-' . $row->location_country, get_locale() ) : (string) $row->location_country,
-			),
-			'address' => implode( ', ', array_filter( array_map( 'trim', array( (string) $row->location_address, $town, $country ) ) ) ),
-			// Zero e zero vuol dire "mai cercato sulla mappa".
-			'lat'     => (float) $row->location_latitude || (float) $row->location_longitude ? (string) (float) $row->location_latitude : '',
-			'lng'     => (float) $row->location_latitude || (float) $row->location_longitude ? (string) (float) $row->location_longitude : '',
-		) : array();
-	}
-	return $cache[ $id ];
+	$point = (float) $row->location_latitude || (float) $row->location_longitude;
+	return array(
+		'post'    => (int) $row->post_id,
+		'place'   => (string) $row->location_name,
+		'parts'   => ad_em_place_parts( $row ),
+		'address' => ad_em_address( $row, empty( ad_em_state()['nocountry'] ) ? ad_em_place_country( $row ) : '' ),
+		// Zero e zero vuol dire "mai cercato sulla mappa".
+		'lat'     => $point ? (string) (float) $row->location_latitude : '',
+		'lng'     => $point ? (string) (float) $row->location_longitude : '',
+	);
+}
+
+function ad_em_place_parts( $row ) {
+	return array(
+		'ADDRESS'  => (string) $row->location_address,
+		'TOWN'     => (string) $row->location_town,
+		'POSTCODE' => (string) $row->location_postcode,
+		'STATE'    => (string) $row->location_state,
+		'REGION'   => (string) $row->location_region,
+		'COUNTRY'  => ad_em_country( $row ),
+	);
 }
 
 /** Biglietti di un evento: posti totali, prezzo scritto e quanti sono. */
