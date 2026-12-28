@@ -10,6 +10,7 @@ Il nome tecnico resta `ad-bricks-addons` (cartella, repository, impostazioni sal
 - `text`: testi animati.
 - `lenis`: smooth scroll.
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
+- `media`: copie WebP di JPG e PNG (GD o Imagick) e WebM dei video (WebCodecs, nel browser), messe nelle pagine senza toccare gli originali.
 - `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
 - `scene`: composizioni a livelli animate, con editor proprio ed elementi per Bricks.
 - `translate`: sito in più lingue (indirizzi, menu, selettore, hreflang) e traduzioni con Google, DeepL o AI. Dati compatibili con Polylang.
@@ -34,6 +35,7 @@ Il testo è in `src/guide/`, un file per modulo; `npm run build` crea `includes/
 ## Librerie
 - GSAP e ScrollTrigger: non sono inclusi, si usa la copia di SNN Child.
 - Lenis 1.3 (MIT): in `modules/lenis/vendor`.
+- Mediabunny 1.66 (MPL-2.0), non modificata: dentro `modules/media/build/video.js`. Sorgente: https://github.com/Vanilagy/mediabunny
 - Leaflet 1.9 (BSD-2): in `modules/events/vendor`. Mappe e indirizzi di OpenStreetMap.
 
 ## Pubblicare una versione

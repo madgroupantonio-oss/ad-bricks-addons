@@ -1,0 +1,15 @@
+.ad-media-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.ad-media-actions:empty{display:none}
+.ad-media-bar{flex:1 0 100%;height:6px;margin:10px 0;border-radius:3px;background:#DCE3E6;overflow:hidden}
+.ad-media-bar i{display:block;height:100%;background:#12171A;transition:width .3s}
+.ad-media-list{margin:12px 0 0}
+.ad-media-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin:0;padding:12px 0;border-top:1px solid #E9EEF0}
+.ad-media-list .ad-media-bar{margin:6px 0 0}
+.ad-media-name{font-weight:600;overflow-wrap:anywhere}
+.ad-media-name small{font-size:12px;font-weight:400;color:#55636B}
+.ad-media-state{font-size:13px;color:#55636B;font-variant-numeric:tabular-nums}
+.ad-media-toast{position:fixed;right:20px;bottom:20px;z-index:170000;box-sizing:border-box;width:360px;max-width:calc(100vw - 40px);max-height:60vh;overflow:auto;padding:18px 20px;border-radius:14px;background:#fff;color:#12171A;box-shadow:0 8px 32px rgba(18,23,26,.22)}
+.ad-media-toast h2{margin:0;font-size:15px;font-weight:700}
+.ad-media-toast p{margin:4px 0 0;font-size:13px;line-height:1.5;color:#55636B}
+.ad-media-toast .ad-btn{min-height:44px;margin-top:12px;padding:0 18px;border:1px solid #7F8D95;border-radius:8px;background:#fff;color:#12171A;font-weight:600;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.ad-media-bar i{transition:none}}

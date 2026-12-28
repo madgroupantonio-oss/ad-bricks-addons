@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'scene', 'translate', 'maintenance' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'media', 'events', 'scene', 'translate', 'maintenance' );
 }
 
 /**
@@ -45,6 +45,11 @@ function ad_addons_module_info() {
 		'seo'         => array(
 			'label' => __( 'SEO', 'ad-bricks-addons' ),
 			'desc'  => __( 'Titoli, descrizioni, condivisione, dati strutturali, sitemap e analisi dei testi. Prende il posto di Yoast e della SEO di SNN.', 'ad-bricks-addons' ),
+		),
+		'media'       => array(
+			'label' => __( 'Immagini WebP e video WebM', 'ad-bricks-addons' ),
+			'desc'  => __( 'Crea da solo una copia più leggera di JPG, PNG e video, e la usa nelle pagine. Gli originali restano nella libreria: spegnendo il modulo il sito torna a usarli.', 'ad-bricks-addons' ),
+			'off'   => 'ad-media',
 		),
 		'events'      => array(
 			'label' => __( 'Eventi', 'ad-bricks-addons' ),
