@@ -1,5 +1,9 @@
 # Registro delle modifiche
 
+## 0.11.2
+- Traduzioni: nuova scheda "Header e footer" con tutti i modelli di Bricks, lo stato in ogni lingua e i pulsanti per creare o modificare la traduzione.
+- Traduzioni: un modello tradotto compare solo nella sua lingua. Le condizioni che indicano pagine o categorie valgono da sole anche per le loro traduzioni.
+
 ## 0.11.1
 - Traduzioni: una lingua per volta nel backend. Il menu nella barra in alto vale per pagine, articoli, categorie, eventi e SEO, e la scelta resta. Sopra ogni elenco ci sono gli stessi pulsanti con i numeri.
 - Traduzioni: se una lingua non compare nel selettore perché la sua home non è pubblicata, un avviso lo dice nel menu, nel pannello e sul sito (solo a chi lo gestisce), con il link alla pagina.

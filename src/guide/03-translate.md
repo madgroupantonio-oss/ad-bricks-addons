@@ -87,6 +87,17 @@ Basta un menu solo. Nelle altre lingue ogni voce porta alla pagina tradotta e ne
 
 Le voci con un nome scritto da te si traducono nella scheda **Testi del sito**. Se per una lingua vuoi un menu diverso, creane uno in Aspetto > Menu e sceglilo in **Traduzioni > Menu**.
 
+### Header, footer e altri modelli
+
+Con Bricks, header, footer, popup e gli altri modelli si traducono come le pagine. Li trovi tutti in **Traduzioni > Header e footer**, con lo stato in ogni lingua.
+
+- **Se nell'header c'è solo un menu di WordPress** non serve una copia: le voci si traducono da sole.
+- **Se ci sono testi, pulsanti o link scritti da te**, premi **Crea** accanto alla lingua, traduci il modello in Bricks e pubblicalo. Puoi partire anche da Bricks > Template, con `+EN` nella colonna **Lingue**.
+
+Finché la versione tradotta non è pubblicata, in quella lingua si vede l'originale.
+
+Le condizioni si copiano dall'originale e non vanno rifatte. Se un modello vale solo per alcune pagine o categorie, la sua traduzione vale per le stesse pagine e categorie nell'altra lingua. Un modello senza lingua si vede in tutte.
+
 ### Selettore della lingua
 
 | Dove | Come |

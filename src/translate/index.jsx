@@ -1,5 +1,5 @@
 // Pannello Traduzioni: stato di ogni contenuto per lingua, traduzione e revisione. Le lingue sono in langs.jsx.
-import { Setup, Languages, Menus, Strings, call } from './langs.jsx';
+import { Setup, Languages, Menus, Templates, Strings, call } from './langs.jsx';
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
 const CONFIG = window.AD_TRANSLATE;
 const api = (path, data) => wp.apiFetch({ path: '/ad-addons/v1/translate' + path, ...(data ? { method: 'POST', data } : {}) });
@@ -158,7 +158,7 @@ function Contents({ onService, toLanguages }) {
   );
 }
 
-const TABS = { contenuti: 'Contenuti', lingue: 'Lingue', menu: 'Menu', testi: 'Testi del sito' };
+const TABS = { contenuti: 'Contenuti', lingue: 'Lingue', menu: 'Menu', modelli: 'Header e footer', testi: 'Testi del sito' };
 
 function App() {
   const [state, setState] = useState(null);
@@ -175,11 +175,12 @@ function App() {
   }
   return (
     <div>
-      <nav className="ad-tabs" aria-label="Sezioni">{Object.entries(TABS).map(([k, name]) => <a key={k} href={'#' + k} aria-current={tab === k ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(k); }}>{name}</a>)}</nav>
+      <nav className="ad-tabs" aria-label="Sezioni">{Object.entries(TABS).filter(([k]) => k !== 'modelli' || state.templates).map(([k, name]) => <a key={k} href={'#' + k} aria-current={tab === k ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(k); }}>{name}</a>)}</nav>
       {note}
       {tab === 'contenuti' ? <Contents onService={setService} toLanguages={() => go('lingue')} /> : null}
       {tab === 'lingue' ? <Languages state={state} setState={setState} setMessage={setMessage} /> : null}
       {tab === 'menu' ? <Menus state={state} setState={setState} setMessage={setMessage} /> : null}
+      {tab === 'modelli' && state.templates ? <Templates state={state} /> : null}
       {tab === 'testi' ? <Strings state={state} service={service} setMessage={setMessage} /> : null}
     </div>
   );

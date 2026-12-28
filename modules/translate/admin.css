@@ -68,3 +68,6 @@
 .ad-dialog .ad-field{grid-template-columns:minmax(140px,200px) minmax(0,1fr)}
 @media(max-width:782px){.ad-dialog .ad-field{grid-template-columns:1fr}.ad-item>span{flex-wrap:wrap}}
 .ad-langs small{color:var(--soft,#56626a);font-size:12px}
+.ad-item>.ad-versions{flex-wrap:wrap;gap:6px 24px;font-size:13px}
+.ad-versions .ad-state{display:inline-flex;min-width:0;margin:0 8px 0 4px}
+.ad-card>p+.ad-item{margin-top:16px}

@@ -303,6 +303,115 @@ function ad_lang_swap( $id, $lang ) {
 	return $to ? $to->ID : $id;
 }
 
+/** Si stanno scegliendo i modelli per una visita: né in amministrazione né mentre si modifica. */
+function ad_lang_templates_lang() {
+	return ad_lang_front() && ! ad_addons_is_builder() ? ad_lang_current() : '';
+}
+
+/**
+ * Modelli che in questa lingua non devono comparire.
+ *
+ * Restano fuori quelli di un'altra lingua, tranne gli originali senza traduzione online, che valgono per tutti.
+ * Resta anche l'originale di una traduzione senza condizioni: Bricks sceglie lui, e poi si passa alla traduzione.
+ */
+function ad_lang_templates_out( $lang ) {
+	static $done = array();
+	if ( isset( $done[ $lang ] ) ) {
+		return $done[ $lang ];
+	}
+	$out   = array();
+	$found = get_posts(
+		array(
+			'post_type'      => 'bricks_template',
+			'post_status'    => array( 'publish', 'private' ),
+			'posts_per_page' => -1,
+			'no_found_rows'  => true,
+		)
+	);
+	foreach ( $found as $post ) {
+		$own = ad_lang_of( $post->ID );
+		if ( ! $own || $own === $lang ) {
+			continue;
+		}
+		$to = ad_lang_default() === $own ? ad_lang_live( $post->ID, $lang ) : null;
+		if ( ad_lang_default() !== $own || ( $to && ad_lang_template_conditions( $to->ID ) ) ) {
+			$out[] = $post->ID;
+		}
+	}
+	$done[ $lang ] = $out;
+	return $out;
+}
+
+function ad_lang_template_conditions( $id ) {
+	$settings = get_post_meta( $id, '_bricks_template_settings', true );
+	return is_array( $settings ) && ! empty( $settings['templateConditions'] ) && is_array( $settings['templateConditions'] ) ? $settings['templateConditions'] : array();
+}
+
+add_filter(
+	'bricks/database/bricks_get_all_templates_by_type_args',
+	function ( $args ) {
+		$lang = ad_lang_templates_lang();
+		if ( $lang && is_array( $args ) ) {
+			$args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? array() ), ad_lang_templates_out( $lang ) );
+		}
+		return $args;
+	}
+);
+add_filter(
+	'bricks/database/get_all_templates_cache_key',
+	function ( $key ) {
+		$lang = ad_lang_templates_lang();
+		// Gli elenchi cambiano anche quando si collegano le traduzioni, e Bricks non lo sa.
+		return $lang ? $key . '_' . $lang . '_' . substr( md5( implode( ',', ad_lang_templates_out( $lang ) ) ), 0, 8 ) : $key;
+	}
+);
+
+/** Le condizioni che indicano pagine o categorie valgono anche per le loro traduzioni. */
+add_filter(
+	'get_post_metadata',
+	function ( $value, $id, $key ) {
+		static $busy = false;
+		if ( '_bricks_template_settings' !== $key || $busy || null !== $value ) {
+			return $value;
+		}
+		$lang = ad_lang_templates_lang();
+		if ( ! $lang || ad_lang_default() === $lang ) {
+			return $value;
+		}
+		$busy     = true;
+		$settings = get_post_meta( $id, $key, true );
+		$busy     = false;
+		if ( ! is_array( $settings ) || empty( $settings['templateConditions'] ) || ! is_array( $settings['templateConditions'] ) ) {
+			return $value;
+		}
+		foreach ( $settings['templateConditions'] as $i => $rule ) {
+			foreach ( array( 'ids', 'terms', 'archiveTerms' ) as $field ) {
+				if ( empty( $rule[ $field ] ) || ! is_array( $rule[ $field ] ) ) {
+					continue;
+				}
+				$all = $rule[ $field ];
+				foreach ( $rule[ $field ] as $one ) {
+					if ( 'ids' === $field ) {
+						$to = is_numeric( $one ) ? ad_lang_get( (int) $one, $lang ) : 0;
+					} else {
+						// Bricks scrive le categorie come "category::12".
+						$part = is_string( $one ) ? explode( '::', $one ) : array();
+						$to   = 2 === count( $part ) && is_numeric( $part[1] ) ? ad_lang_get( (int) $part[1], $lang, 'term' ) : 0;
+						$to   = $to ? $part[0] . '::' . $to : 0;
+					}
+					if ( $to ) {
+						$all[] = $to;
+					}
+				}
+				$settings['templateConditions'][ $i ][ $field ] = array_values( array_unique( $all ) );
+			}
+		}
+		return array( $settings );
+	},
+	10,
+	3
+);
+
 /** Testata, piè di pagina e altri modelli: se c'è la versione tradotta si usa quella. */
 add_filter(
 	'bricks/active_templates',
@@ -312,7 +421,7 @@ add_filter(
 			if ( is_numeric( $id ) && 'bricks_template' === get_post_type( $id ) ) {
 				$active[ $place ] = ad_lang_swap( $id, $lang );
 			} elseif ( is_array( $id ) ) {
-				$active[ $place ] = array_map( fn( $one ) => is_numeric( $one ) && 'bricks_template' === get_post_type( $one ) ? ad_lang_swap( $one, $lang ) : $one, $id );
+				$active[ $place ] = array_values( array_unique( array_map( fn( $one ) => is_numeric( $one ) && 'bricks_template' === get_post_type( $one ) ? ad_lang_swap( $one, $lang ) : $one, $id ), SORT_REGULAR ) );
 			}
 		}
 		return $active;

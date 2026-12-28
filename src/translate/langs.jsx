@@ -176,6 +176,26 @@ export function Menus({ state, setState, setMessage }) {
   );
 }
 
+export function Templates({ state }) {
+  // L'originale fa da riserva solo se è nella lingua principale ed è online.
+  const word = (t, v) => (v.state === 'done' ? 'Online' : v.state === 'draft' ? 'In bozza' : t.langs[state.default].state === 'done' ? "Usa l'originale" : 'Manca');
+  return (
+    <section className="ad-card">
+      <h2>Header, footer e altri modelli</h2>
+      <p>Se nell'header c'è solo un menu di WordPress non serve una copia: le voci si traducono da sole. Se ci sono testi, pulsanti o link scritti da te, crea la versione nell'altra lingua, traducila e pubblicala. Finché non è online si vede l'originale.</p>
+      {state.templates.length ? state.templates.map((t) => (
+        <div className="ad-line ad-item" key={t.id}>
+          <div><strong>{t.name || '(senza titolo)'}</strong><small>{t.kind}</small></div>
+          <span className="ad-versions">{Object.keys(t.langs).length ? state.langs.map((l) => {
+            const v = t.langs[l.slug];
+            return <span key={l.slug}>{l.name}: <em className={'ad-state is-' + v.state}>{word(t, v)}</em> <a href={v.url} aria-label={`${v.state === 'none' ? 'Crea' : 'Modifica'} ${t.name} in ${l.name}`}>{v.state === 'none' ? 'Crea' : 'Modifica'}</a></span>;
+          }) : <span>Senza lingua: si vede in tutte. <a href={t.edit}>Modifica</a></span>}</span>
+        </div>
+      )) : <p className="ad-empty">Non ci sono ancora modelli. Creane uno in Bricks &gt; Template.</p>}
+    </section>
+  );
+}
+
 export function Strings({ state, service, setMessage }) {
   const targets = state.langs.filter((l) => l.slug !== state.default);
   const [lang, setLang] = useState(targets[0].slug);

@@ -111,9 +111,69 @@ function ad_lang_state() {
 		'taxonomies' => (object) $taxonomies,
 		'sync'       => ad_lang_sync_fields(),
 		'menus'      => $menus,
+		'templates'  => ad_lang_templates(),
 		'lost'       => ad_lang_orphans(),
 		'polylang'   => (bool) $plugins,
 	);
+}
+
+/** Header, footer e altri modelli di Bricks, con lo stato in ogni lingua. Null se Bricks non c'è. */
+function ad_lang_templates() {
+	if ( ! post_type_exists( 'bricks_template' ) ) {
+		return null;
+	}
+	$kinds = array(
+		'header'  => __( 'Header', 'ad-bricks-addons' ),
+		'footer'  => __( 'Footer', 'ad-bricks-addons' ),
+		'content' => __( 'Contenuto singolo', 'ad-bricks-addons' ),
+		'archive' => __( 'Archivio', 'ad-bricks-addons' ),
+		'search'  => __( 'Risultati di ricerca', 'ad-bricks-addons' ),
+		'error'   => __( 'Pagina 404', 'ad-bricks-addons' ),
+		'popup'   => __( 'Popup', 'ad-bricks-addons' ),
+		'section' => __( 'Sezione', 'ad-bricks-addons' ),
+	);
+	$order = array_flip( array_keys( $kinds ) );
+	$seen  = array();
+	$out   = array();
+	$found = get_posts(
+		array(
+			'post_type'      => 'bricks_template',
+			'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+			'posts_per_page' => 300,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+			'lang'           => '',
+		)
+	);
+	foreach ( $found as $post ) {
+		$links = ad_lang_links( $post->ID );
+		$main  = $links[ ad_lang_default() ] ?? ( $links ? reset( $links ) : $post->ID );
+		$main  = get_post( $main ) && 'trash' !== get_post_status( $main ) ? $main : $post->ID;
+		if ( isset( $seen[ $main ] ) ) {
+			continue;
+		}
+		$seen[ $main ] = true;
+		$langs         = array();
+		foreach ( $links ? array_keys( ad_lang_list() ) : array() as $slug ) {
+			$copy = isset( $links[ $slug ] ) ? get_post( $links[ $slug ] ) : null;
+			$copy = $copy && 'trash' !== $copy->post_status ? $copy : null;
+			$langs[ $slug ] = array(
+				'state' => $copy ? ( 'publish' === $copy->post_status ? 'done' : 'draft' ) : 'none',
+				'url'   => $copy ? (string) get_edit_post_link( $copy, 'raw' ) : html_entity_decode( ad_lang_new_url( $main, $slug ) ),
+			);
+		}
+		$kind  = (string) get_post_meta( $main, '_bricks_template_type', true );
+		$out[] = array(
+			'id'    => $main,
+			'name'  => get_post( $main )->post_title,
+			'kind'  => $kinds[ $kind ] ?? __( 'Altro modello', 'ad-bricks-addons' ),
+			'order' => $order[ $kind ] ?? 99,
+			'edit'  => (string) get_edit_post_link( $main, 'raw' ),
+			'langs' => (object) $langs,
+		);
+	}
+	usort( $out, fn( $a, $b ) => array( $a['order'], $a['name'] ) <=> array( $b['order'], $b['name'] ) );
+	return $out;
 }
 
 /** Lingua del sito com'è nelle impostazioni di WordPress. */
