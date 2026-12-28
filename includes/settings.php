@@ -1,6 +1,7 @@
 <?php
 /**
- * Pagina impostazioni (Impostazioni > AD Addons).
+ * Pannello del plugin: voce "AD Addons" nel menu principale di WordPress,
+ * indipendente dal pannello di SNN e dal menu Impostazioni.
  * I moduli aggiungono i propri campi con il filtro `ad_addons_fields`.
  * Gli interruttori dei moduli (<nome>_enabled) sono sempre presenti.
  *
@@ -32,7 +33,7 @@ function ad_addons_get( $key ) {
 add_action(
 	'admin_menu',
 	function () {
-		add_options_page( 'AD Addons', 'AD Addons', 'manage_options', 'ad-addons', 'ad_addons_render_page' );
+		add_menu_page( 'AD Addons', 'AD Addons', 'manage_options', 'ad-addons', 'ad_addons_render_page', 'dashicons-screenoptions', 81 );
 	}
 );
 
@@ -136,7 +137,9 @@ function ad_addons_render_page() {
 		$sections[ $field['section'] ][] = $field;
 	}
 
-	echo '<div class="wrap"><h1>AD Addons</h1><form method="post" action="options.php">';
+	echo '<div class="wrap"><h1>AD Addons</h1>';
+	settings_errors(); // Fuori dal menu Impostazioni WordPress non mostra da solo la conferma di salvataggio.
+	echo '<form method="post" action="options.php">';
 	settings_fields( 'ad_addons' );
 	ad_addons_render_modules();
 

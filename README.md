@@ -5,10 +5,10 @@ Plugin unico con gli add-on per Bricks / SNN Child.
 ## Moduli
 - `scale`: scala progressiva della pagina (zoom in proporzione alla larghezza), con correzione dei font.
 
-I moduli sono spenti di default. Si accendono da Impostazioni > AD Addons.
+I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPress.
 
 ## Installazione
-Plugin > Aggiungi nuovo > Carica plugin, poi Impostazioni > AD Addons.
+Plugin > Aggiungi nuovo > Carica plugin, poi AD Addons nel menu di WordPress.
 
 ## Aggiungere un modulo
 1. Crea `modules/<nome>/<nome>.php` e registra i suoi campi con il filtro `ad_addons_fields`.
