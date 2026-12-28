@@ -3,7 +3,7 @@
 import { build } from 'esbuild';
 import { existsSync } from 'node:fs';
 
-const panels = ['seo', 'events', 'translate'].filter((name) => existsSync(`src/${name}/index.jsx`));
+const panels = ['seo', 'events', 'scene', 'translate'].filter((name) => existsSync(`src/${name}/index.jsx`));
 
 await build({
   entryPoints: Object.fromEntries(panels.map((name) => [`${name}/build/${name}`, `src/${name}/index.jsx`])),

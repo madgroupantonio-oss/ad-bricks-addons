@@ -1,6 +1,6 @@
 <?php
 /**
- * Pannello SEO sotto "AD Addons" e riquadro nella modifica di ogni contenuto.
+ * Pannello SEO sotto "SupermegaYeah toolkit" e riquadro nella modifica di ogni contenuto.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +25,7 @@ function ad_seo_conflict_notice() {
 	$other = ad_seo_conflict();
 	if ( $other ) {
 		/* translators: %s: nome di un altro plugin SEO */
-		echo '<div class="notice notice-warning"><p>' . esc_html( sprintf( __( '%s è acceso: finché resta attivo, AD Addons non scrive nulla nelle pagine, per non avere i meta doppi. Copia i dati, poi disattivalo.', 'ad-bricks-addons' ), $other ) ) . '</p></div>';
+		echo '<div class="notice notice-warning"><p>' . esc_html( sprintf( __( '%s è acceso: finché resta attivo, SupermegaYeah toolkit non scrive nulla nelle pagine, per non avere i meta doppi. Copia i dati, poi disattivalo.', 'ad-bricks-addons' ), $other ) ) . '</p></div>';
 	}
 }
 

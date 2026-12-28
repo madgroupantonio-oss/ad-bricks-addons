@@ -28,7 +28,7 @@ add_action(
 add_filter(
 	'bricks/builder/i18n',
 	function ( $i18n ) {
-		$i18n['ad-addons'] = 'AD Addons';
+		$i18n['ad-addons'] = 'SupermegaYeah toolkit';
 		return $i18n;
 	}
 );

@@ -1,0 +1,44 @@
+/* La scena ha una misura di riferimento (--ad-w per --ad-h): il piano interno viene
+   disegnato a quella misura e poi scalato, così le proporzioni restano a ogni larghezza. */
+.ad-scene{--ad-w:1200;--ad-h:600;position:relative;box-sizing:border-box;width:100%;aspect-ratio:var(--ad-w)/var(--ad-h);container-type:size;overflow:clip;isolation:isolate}
+.ad-scene.is-saved{--ad-w:var(--w);--ad-h:var(--h);height:var(--hh,auto);background:var(--bg,none) center/cover no-repeat}
+.ad-scene>.ad-stage{
+--kw:var(--ad-kw,tan(atan2(100cqw,calc(var(--ad-w)*1px))));
+--kh:var(--ad-kh,tan(atan2(100cqh,calc(var(--ad-h)*1px))));
+position:absolute;left:50%;top:50%;width:calc(var(--ad-w)*1px);height:calc(var(--ad-h)*1px);max-width:none;margin:0;translate:-50% -50%;
+scale:calc(min(var(--kw),var(--kh)) + var(--ad-cover,0)*(max(var(--kw),var(--kh)) - min(var(--kw),var(--kh))))}
+.ad-stage>*{position:absolute;left:var(--ad-x,0);top:var(--ad-y,0);width:var(--ad-lw,auto);max-width:none;margin:0}
+.ad-js .ad-scene:not(.is-ready)>.ad-stage{visibility:hidden;animation:ad-scene-show 0s 4s forwards}
+@keyframes ad-scene-show{to{visibility:visible}}
+
+/* Livelli delle scene create dal pannello "Scene". */
+.ad-l{--ad-x:var(--x,0px);--ad-y:var(--y,0px);--ad-lw:var(--lw,auto);height:var(--lh,auto);font-size:var(--fs,inherit);box-sizing:border-box;rotate:var(--r,none);text-decoration:none;color:inherit}
+.ad-l-image img{display:block;width:100%;height:100%;object-fit:var(--of,cover);border-radius:inherit}
+.ad-l-text{line-height:1.15;white-space:normal;overflow-wrap:break-word}
+.ad-l-svg svg{display:block;width:100%;height:100%;overflow:visible}
+@media(max-width:991px){
+.ad-scene.is-saved{--ad-w:var(--wt,var(--w));--ad-h:var(--ht,var(--h));height:var(--hht,var(--hh,auto))}
+.ad-l{--ad-x:var(--xt,var(--x,0px));--ad-y:var(--yt,var(--y,0px));--ad-lw:var(--lwt,var(--lw,auto));height:var(--lht,var(--lh,auto));font-size:var(--fst,var(--fs,inherit))}
+.ad-l.no-t{display:none}}
+@media(max-width:767px){
+.ad-scene.is-saved{--ad-w:var(--wm,var(--wt,var(--w)));--ad-h:var(--hm,var(--ht,var(--h)));height:var(--hhm,var(--hht,var(--hh,auto)))}
+.ad-l{--ad-x:var(--xm,var(--xt,var(--x,0px)));--ad-y:var(--ym,var(--yt,var(--y,0px)));--ad-lw:var(--lwm,var(--lwt,var(--lw,auto)));height:var(--lhm,var(--lht,var(--lh,auto)));font-size:var(--fsm,var(--fst,var(--fs,inherit)))}
+.ad-l.no-t{display:revert}.ad-l.no-m{display:none}}
+@media(min-width:992px){.ad-l.no-d{display:none}}
+
+/* Scene in sequenza. */
+.ad-scenes{position:relative;width:100%}
+.ad-scenes-track{display:grid;overflow:clip;align-items:start}
+.ad-scenes-track>*{grid-area:1/1;min-width:0}
+.ad-scenes.is-ready .ad-scenes-track>.ad-scene:not(.is-current,.is-leaving){visibility:hidden}
+.ad-scenes-track>.is-current{z-index:1}
+.ad-js .ad-scenes:not(.is-ready) .ad-scene+.ad-scene{visibility:hidden}
+.ad-scene-controls{position:absolute;z-index:2;left:50%;bottom:16px;translate:-50% 0;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--ad-scene-controls,rgb(18 23 26/.72));color:var(--ad-scene-controls-text,#fff)}
+.ad-scene-controls button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.ad-scene-controls button:hover{background:rgb(255 255 255/.16)}
+.ad-scene-controls button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.ad-scene-controls svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ad-scene-controls .ad-dot{width:24px}
+.ad-scene-controls .ad-dot::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+.ad-scene-controls .ad-dot[aria-current]::before{background:currentColor}
+.ad-scene>.ad-scene-controls{left:auto;right:16px;translate:none}

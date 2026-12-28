@@ -1,6 +1,6 @@
 <?php
 /**
- * Pannello del plugin: voce "AD Addons" nel menu principale di WordPress,
+ * Pannello del plugin: voce "SupermegaYeah toolkit" nel menu principale di WordPress,
  * indipendente dal pannello di SNN e dal menu Impostazioni.
  *
  * Ogni modulo dichiara i suoi campi in modules/<nome>/fields.php oppure con il
@@ -58,8 +58,8 @@ function ad_addons_get( $key ) {
 add_action(
 	'admin_menu',
 	function () {
-		add_menu_page( 'AD Addons', 'AD Addons', 'manage_options', 'ad-addons', 'ad_addons_render_page', 'dashicons-screenoptions', 81 );
-		add_submenu_page( 'ad-addons', 'AD Addons', __( 'Pannello', 'ad-bricks-addons' ), 'manage_options', 'ad-addons' );
+		add_menu_page( 'SupermegaYeah toolkit', 'SupermegaYeah toolkit', 'manage_options', 'ad-addons', 'ad_addons_render_page', 'dashicons-screenoptions', 81 );
+		add_submenu_page( 'ad-addons', 'SupermegaYeah toolkit', __( 'Pannello', 'ad-bricks-addons' ), 'manage_options', 'ad-addons' );
 	}
 );
 
@@ -177,7 +177,7 @@ function ad_addons_render_page() {
 	$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$tab  = isset( $tabs[ $tab ] ) ? $tab : '';
 
-	echo '<div class="wrap ad-panel"><h1>AD Addons <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1>';
+	echo '<div class="wrap ad-panel"><h1>SupermegaYeah toolkit <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1>';
 	echo '<hr class="wp-header-end">';
 	settings_errors(); // Fuori dal menu Impostazioni WordPress non mostra da solo la conferma di salvataggio.
 

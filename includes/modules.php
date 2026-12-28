@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'maintenance' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'scene', 'maintenance' );
 }
 
 /**
@@ -49,6 +49,11 @@ function ad_addons_module_info() {
 		'events'      => array(
 			'label' => __( 'Eventi', 'ad-bricks-addons' ),
 			'desc'  => __( 'Eventi singoli e ricorrenti, prenotazioni con email, mappa e sei layout. Funziona con ogni tema; in Bricks aggiunge elementi, query e tag dinamici.', 'ad-bricks-addons' ),
+		),
+		'scene'       => array(
+			'label' => __( 'Scene a livelli', 'ad-bricks-addons' ),
+			'desc'  => __( 'Composizioni animate con immagini, testi, SVG e forme su una linea del tempo. Le crei nel menu Scene con ogni tema; in Bricks c\'è anche l\'elemento "AD Scena".', 'ad-bricks-addons' ),
+			'off'   => 'ad-scene',
 		),
 		'maintenance' => array(
 			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),

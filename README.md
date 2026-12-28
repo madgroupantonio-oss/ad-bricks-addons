@@ -1,6 +1,8 @@
-# AD Bricks Addons
+# SupermegaYeah toolkit
 
-Plugin unico con gli add-on per Bricks / SNN Child.
+Tutto ciò che ho sempre desiderato dai plugin WordPress, racchiuso in un unico kit.
+
+Il nome tecnico resta `ad-bricks-addons` (cartella, repository, impostazioni salvate): cambiarlo fermerebbe gli aggiornamenti.
 
 ## Moduli
 - `scale`: scala progressiva della pagina (zoom in proporzione alla larghezza), con correzione dei font.
@@ -9,12 +11,13 @@ Plugin unico con gli add-on per Bricks / SNN Child.
 - `lenis`: smooth scroll.
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
 - `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
+- `scene`: composizioni a livelli animate, con editor proprio ed elementi per Bricks.
 - `maintenance`: modalità manutenzione.
 
-I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPress.
+I moduli sono spenti di default. Si accendono da SupermegaYeah toolkit, nel menu di WordPress.
 
 ## Installazione
-Plugin > Aggiungi nuovo > Carica plugin, poi AD Addons nel menu di WordPress.
+Plugin > Aggiungi nuovo > Carica plugin, poi SupermegaYeah toolkit nel menu di WordPress.
 
 ## Pannelli React
 Il sorgente è in `src/`, il risultato compilato in `modules/<nome>/build` e va messo nel commit.

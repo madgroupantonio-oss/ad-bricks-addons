@@ -42,7 +42,7 @@ function ad_addons_export_data() {
 function ad_addons_parse_import( $json ) {
 	$data = json_decode( $json, true );
 	if ( ! is_array( $data ) || 'ad-bricks-addons' !== ( $data['plugin'] ?? '' ) || ! is_array( $data['options'] ?? null ) ) {
-		return new WP_Error( 'ad_import', __( 'Il file non è un\'esportazione di AD Addons.', 'ad-bricks-addons' ) );
+		return new WP_Error( 'ad_import', __( 'Il file non è un\'esportazione di SupermegaYeah toolkit.', 'ad-bricks-addons' ) );
 	}
 	$clean = array();
 	foreach ( ad_addons_modules() as $module ) {
@@ -81,7 +81,7 @@ add_action(
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$file = isset( $_FILES['ad_file'] ) ? $_FILES['ad_file'] : null;
 		if ( ! $file || UPLOAD_ERR_OK !== $file['error'] || ! is_uploaded_file( $file['tmp_name'] ) || $file['size'] > MB_IN_BYTES ) {
-			$result = new WP_Error( 'ad_import', __( 'Scegli un file JSON esportato da AD Addons (massimo 1 MB).', 'ad-bricks-addons' ) );
+			$result = new WP_Error( 'ad_import', __( 'Scegli un file JSON esportato da SupermegaYeah toolkit (massimo 1 MB).', 'ad-bricks-addons' ) );
 		} else {
 			$result = ad_addons_parse_import( file_get_contents( $file['tmp_name'] ) );
 		}

@@ -178,7 +178,7 @@ function ad_event_ical( $o ) {
 	$lines = array(
 		'BEGIN:VCALENDAR',
 		'VERSION:2.0',
-		'PRODID:-//AD Bricks Addons//IT',
+		'PRODID:-//SupermegaYeah toolkit//IT',
 		'BEGIN:VEVENT',
 		'UID:' . $o['id'] . '@' . wp_parse_url( home_url(), PHP_URL_HOST ),
 		'DTSTAMP:' . gmdate( 'Ymd\THis\Z' ),

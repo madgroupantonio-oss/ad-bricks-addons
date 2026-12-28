@@ -134,7 +134,7 @@ function ad_seo_rest_import() {
 /**
  * Traduce i segnaposto più comuni di Yoast (%%sep%%) e Rank Math (%sep%).
  * Con segnaposto sconosciuti, o che ripetono il titolo della pagina, torna una stringa vuota:
- * in quel caso il modello di AD Addons fa già lo stesso lavoro.
+ * in quel caso il modello di SupermegaYeah toolkit fa già lo stesso lavoro.
  */
 function ad_seo_import_value( $value ) {
 	if ( ! is_string( $value ) ) {

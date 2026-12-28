@@ -239,7 +239,7 @@ function ad_seo_print_head() {
 		$tags[] = array( 'name', 'twitter:site', '@' . ltrim( $twitter, '@' ) );
 	}
 
-	echo "\n<!-- AD Addons SEO -->\n";
+	echo "\n<!-- SupermegaYeah toolkit SEO -->\n";
 	if ( $canonical && ! ad_seo_is_noindex() ) {
 		echo '<link rel="canonical" href="' . esc_url( $canonical ) . "\">\n";
 	}
@@ -247,5 +247,5 @@ function ad_seo_print_head() {
 		printf( "<meta %s=\"%s\" content=\"%s\">\n", $tag[0], esc_attr( $tag[1] ), esc_attr( $tag[2] ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- $tag[0] è fisso.
 	}
 	$schema = ad_seo_schema( $post_id, $title, $desc, $canonical, $image );
-	echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . "</script>\n<!-- / AD Addons SEO -->\n";
+	echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . "</script>\n<!-- / SupermegaYeah toolkit SEO -->\n";
 }

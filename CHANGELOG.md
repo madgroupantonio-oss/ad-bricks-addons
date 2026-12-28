@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.7.0
+- Nuovo nome: SupermegaYeah toolkit. Cartella, impostazioni salvate e aggiornamenti restano gli stessi.
+- Scene a livelli: immagini, testi, SVG e forme su una linea del tempo, con ingresso, uscita, movimento continuo, profondità, disegno e trasformazione dei tracciati. Funzionano con ogni tema e senza GSAP.
+- Scene: editor nel menu Scene con anteprima, trascinamento, linea del tempo e disposizione separata per tablet e telefono. Si inseriscono con [ad_scene id="1"]; con più numeri si alternano.
+- Scene in Bricks: elementi "AD Scena" e "AD Scene in sequenza", e gruppo "AD Livello" sugli elementi.
+
 ## 0.6.0
 - Eventi: singoli, su più giorni e ricorrenti. Ogni data si può spostare, annullare o togliere da sola.
 - Eventi: sei layout (calendario, lista, griglia, immagine a tutta scheda, tinta unita, slider) con filtri, ricerca e pagine.
