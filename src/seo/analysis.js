@@ -103,6 +103,11 @@ export function analyzeFields({ item, title, desc, width, rivals = [] }) {
   return out;
 }
 
+/** I dati strutturali della pagina, che sono salvati come testo JSON. */
+export function readSchema(text) {
+  try { return JSON.parse(text) || {}; } catch { return {}; }
+}
+
 /** Controlli sulla pagina pubblicata. */
 export function analyzePage({ item, page }) {
   const out = [], key = (item.keyword || '').trim(), words = wordsOf(page.text).length;
@@ -137,6 +142,11 @@ export function analyzePage({ item, page }) {
   out.push(page.internal.length ? check('internal', 'ok', some(new Set(page.internal).size, 'Vedo un link a un\'altra pagina del sito, Yeah!', 'Vedo link a %d pagine del sito, Yeah!')) : check('internal', 'warn', 'Collega almeno un\'altra pagina del sito.'));
   out.push(page.external.length ? check('external', 'ok', 'Vedo link in uscita, Yeah!') : check('external', 'warn', 'Non ci sono link in uscita: aggiungine uno verso un sito autorevole.'));
   out.push(words >= 300 ? check('words', 'ok', `${words} parole: c'è sostanza, Yeah!`) : check('words', 'warn', `Scrivi ancora un po': ci sono ${words} parole.`, 'Per una pagina che deve farsi trovare conviene superare le 300.'));
+  const faq = readSchema(item.schema).faq || [];
+  if (faq.length) {
+    const text = normalize(page.text), hidden = faq.filter(([q]) => q && !text.includes(normalize(q)));
+    out.push(hidden.length ? check('faq', 'bad', `Scrivi nella pagina anche la domanda "${hidden[0][0]}": Google vuole che i dati strutturali corrispondano a quello che si legge.`) : check('faq', 'ok', 'Domande frequenti visibili nella pagina, Yeah!'));
+  }
   return out;
 }
 

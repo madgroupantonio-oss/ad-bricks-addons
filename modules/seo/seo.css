@@ -97,3 +97,22 @@
 .ad-images .ad-small-check{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-weight:500}
 @media(max-width:600px){.ad-lights strong{margin:0;width:100%}}
 @media(prefers-reduced-motion:reduce){.ad-checks .is-won,.ad-checks .is-won i{animation:none}}
+.ad-table{width:100%;border-collapse:collapse;font-size:13px}
+.ad-table :is(th,td){text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-top:1px solid #E9EEF0;overflow-wrap:anywhere;font-weight:400}
+.ad-table thead th{border:0;color:var(--soft);font-weight:600}
+.ad-table ul{margin:0}
+.ad-table li{margin:0 0 4px}
+.ad-table a,.ad-plain a,.ad-steps a{color:var(--ink)}
+.ad-table .ad-link{font-size:13px}
+.ad-versus{table-layout:fixed}
+.ad-panel mark{background:#FFE9A8;color:var(--ink);padding:1px 4px;border-radius:4px}
+.ad-soft{color:var(--soft)}
+.ad-steps{margin:0 0 18px 18px;max-width:680px}
+.ad-steps li{margin-bottom:12px;line-height:1.6}
+.ad-steps input{margin-top:8px}
+.ad-steps code{overflow-wrap:anywhere}
+.ad-panel .ad-line select{min-height:44px}
+.ad-tabs{flex-wrap:wrap}
+@media(max-width:782px){.ad-table thead{position:absolute;clip-path:inset(50%)}.ad-table :is(tbody,tr,td,th){display:block}.ad-table tr{border-top:1px solid #E9EEF0;padding:10px 0}.ad-table tbody :is(td,th){border:0;padding:4px 0}.ad-table td[data-label]:not(:empty)::before{content:attr(data-label);display:block;font-size:12px;color:var(--soft)}}
+.ad-card p+:is(.ad-filters,.ad-steps,.ad-table){margin-top:16px}
+.ad-line>span{display:flex;align-items:center;gap:14px}

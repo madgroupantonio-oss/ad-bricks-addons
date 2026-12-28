@@ -66,11 +66,100 @@ function ad_seo_schema( $post_id, $title, $desc, $canonical, $image ) {
 				)
 			);
 		}
+		$extra = $post_id ? ad_seo_schema_extra( $post_id, $desc, $canonical, $image, $home ) : null;
+		if ( $extra ) {
+			$graph[] = $extra;
+		}
 	}
 	return array(
 		'@context' => 'https://schema.org',
 		'@graph'   => apply_filters( 'ad_seo_schema_graph', $graph, $post_id ),
 	);
+}
+
+/** "1.200,50" e "1200.50" diventano "1200.50". Vuoto se non è un prezzo. */
+function ad_seo_price( $text ) {
+	$text = preg_replace( '/[^\d.,]/', '', (string) $text );
+	if ( false !== strpos( $text, ',' ) ) {
+		$text = str_replace( ',', '.', str_replace( '.', '', $text ) );
+	} elseif ( preg_match( '/^\d{1,3}(\.\d{3})+$/', $text ) ) {
+		$text = str_replace( '.', '', $text );
+	}
+	return is_numeric( $text ) ? number_format( (float) $text, 2, '.', '' ) : '';
+}
+
+/** Servizio, prodotto o domande frequenti: solo i dati scritti nella pagina SEO. */
+function ad_seo_schema_extra( $post_id, $desc, $canonical, $image, $home ) {
+	$data = json_decode( ad_seo_meta( $post_id, 'schema' ), true );
+	$type = $data['type'] ?? '';
+	// WooCommerce scrive già i dati dei suoi prodotti.
+	if ( ! $type || ( 'Product' === $type && 'product' === get_post_type( $post_id ) && class_exists( 'WooCommerce' ) ) ) {
+		return null;
+	}
+	$out = array(
+		'@type' => $type,
+		'@id'   => $canonical . '#' . strtolower( $type ),
+	);
+	if ( 'FAQPage' === $type ) {
+		foreach ( $data['faq'] ?? array() as $pair ) {
+			if ( $pair[0] && $pair[1] ) {
+				$out['mainEntity'][] = array(
+					'@type'          => 'Question',
+					'name'           => $pair[0],
+					'acceptedAnswer' => array(
+						'@type' => 'Answer',
+						'text'  => $pair[1],
+					),
+				);
+			}
+		}
+		return isset( $out['mainEntity'] ) ? $out : null;
+	}
+	$out  += array_filter(
+		array(
+			'name'        => $data['name'] ?? html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
+			'description' => $desc,
+			'image'       => $image['url'] ?? '',
+			'url'         => $canonical,
+		)
+	);
+	$price = ad_seo_price( $data['price'] ?? '' );
+	if ( '' !== $price ) {
+		$out['offers'] = array(
+			'@type'         => 'Offer',
+			'price'         => $price,
+			'priceCurrency' => 'EUR',
+			'url'           => $canonical,
+		);
+	}
+	if ( 'Service' === $type ) {
+		$out['provider'] = array( '@id' => $home . '#business' );
+		if ( isset( $data['area'] ) ) {
+			$out['areaServed'] = array_map( 'trim', explode( ',', $data['area'] ) );
+		}
+		return $out;
+	}
+	if ( isset( $data['brand'] ) ) {
+		$out['brand'] = array(
+			'@type' => 'Brand',
+			'name'  => $data['brand'],
+		);
+	}
+	if ( isset( $data['sku'] ) ) {
+		$out['sku'] = $data['sku'];
+	}
+	if ( isset( $out['offers'], $data['stock'] ) && in_array( $data['stock'], array( 'InStock', 'OutOfStock', 'PreOrder' ), true ) ) {
+		$out['offers']['availability'] = 'https://schema.org/' . $data['stock'];
+	}
+	$rating = (float) str_replace( ',', '.', $data['rating'] ?? '' );
+	if ( $rating >= 1 && $rating <= 5 && (int) ( $data['reviews'] ?? 0 ) > 0 ) {
+		$out['aggregateRating'] = array(
+			'@type'       => 'AggregateRating',
+			'ratingValue' => $rating,
+			'reviewCount' => (int) $data['reviews'],
+		);
+	}
+	return $out;
 }
 
 function ad_seo_schema_business( $home ) {

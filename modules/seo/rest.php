@@ -7,6 +7,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/google.php';
+require_once __DIR__ . '/rival.php';
+
 function ad_seo_register_routes() {
 	$editor = function () {
 		return current_user_can( 'edit_others_posts' );
@@ -66,6 +69,15 @@ function ad_seo_register_routes() {
 		array( '/seo/redirects', 'GET', 'ad_seo_rest_redirects', $admin ),
 		array( '/seo/redirects', 'POST', 'ad_seo_rest_redirect_save', $admin ),
 		array( '/seo/redirects/(?P<id>\d+)', 'POST', 'ad_seo_rest_redirect_save', $admin ),
+		array( '/seo/google', 'GET', 'ad_seo_google_state', $editor ),
+		array( '/seo/google', 'POST', 'ad_seo_rest_google_connect', $admin ),
+		array( '/seo/google', 'DELETE', 'ad_seo_rest_google_disconnect', $admin ),
+		array( '/seo/google/refresh', 'POST', 'ad_seo_rest_google_refresh', $editor ),
+		array( '/seo/rivals', 'GET', 'ad_seo_rest_rivals', $editor ),
+		array( '/seo/rivals', 'POST', 'ad_seo_rest_rival_save', $editor ),
+		array( '/seo/rivals/start', 'POST', 'ad_seo_rest_rival_start', $editor ),
+		array( '/seo/rivals/page', 'POST', 'ad_seo_rest_rival_page', $editor ),
+		array( '/seo/rivals/(?P<domain>[a-z0-9.\-]+)', 'DELETE', 'ad_seo_rest_rival_delete', $admin ),
 		array( '/seo/(?P<list>redirects|missing)/(?P<id>\d+)', 'DELETE', 'ad_seo_rest_redirect_delete', $admin ),
 	) as $route ) {
 		register_rest_route(

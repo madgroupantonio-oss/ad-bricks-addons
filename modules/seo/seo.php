@@ -36,11 +36,43 @@ function ad_seo_meta_fields() {
 		'og_title'  => 'sanitize_text_field',
 		'og_desc'   => 'sanitize_text_field',
 		'og_image'  => 'esc_url_raw',
+		'schema'    => 'ad_seo_sanitize_schema',
 	);
 }
 
 function ad_seo_sanitize_bool( $value ) {
 	return empty( $value ) || 'false' === $value ? '' : '1';
+}
+
+/** Dati strutturali scritti a mano per una pagina: JSON con solo i campi previsti e non vuoti. */
+function ad_seo_sanitize_schema( $value ) {
+	$data   = json_decode( $value, true );
+	$fields = array(
+		'Service' => array( 'name', 'area', 'price' ),
+		'Product' => array( 'name', 'brand', 'sku', 'price', 'stock', 'rating', 'reviews' ),
+		'FAQPage' => array(),
+	);
+	if ( ! is_array( $data ) || ! is_string( $data['type'] ?? null ) || ! isset( $fields[ $data['type'] ] ) ) {
+		return '';
+	}
+	$clean = array( 'type' => $data['type'] );
+	foreach ( $fields[ $data['type'] ] as $field ) {
+		$text = is_scalar( $data[ $field ] ?? null ) ? sanitize_text_field( (string) $data[ $field ] ) : '';
+		if ( '' !== $text ) {
+			$clean[ $field ] = $text;
+		}
+	}
+	if ( 'FAQPage' === $data['type'] ) {
+		$clean['faq'] = array();
+		foreach ( array_slice( is_array( $data['faq'] ?? null ) ? $data['faq'] : array(), 0, 50 ) as $pair ) {
+			$question = sanitize_text_field( is_string( $pair[0] ?? null ) ? $pair[0] : '' );
+			$answer   = sanitize_textarea_field( is_string( $pair[1] ?? null ) ? $pair[1] : '' );
+			if ( $question || $answer ) {
+				$clean['faq'][] = array( $question, $answer );
+			}
+		}
+	}
+	return wp_json_encode( $clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
 }
 
 function ad_seo_meta( $post_id, $field ) {

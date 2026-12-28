@@ -1,8 +1,11 @@
 // Pannelli SEO: elenco con modifica in massa, e riquadro nella modifica di un contenuto.
-import { analyzeFields, analyzePage, analyzeReading, conflicts, extract, light, stems, suggestLinks, TITLE_MAX, DESC_MAX } from './analysis.js';
+import { analyzeFields, analyzePage, analyzeReading, conflicts, extract, light, readSchema, stems, suggestLinks, TITLE_MAX, DESC_MAX } from './analysis.js';
+import { byPath, Google, pathOf, Queries } from './google.jsx';
 import { Images } from './images.jsx';
 import { Links } from './links.jsx';
 import { Redirects } from './redirects.jsx';
+import { Rivals } from './rivals.jsx';
+import { Schema } from './schema.jsx';
 
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
 const CONFIG = window.AD_SEO;
@@ -128,7 +131,7 @@ function Analysis({ item, all, rivals, saved, onLight }) {
   );
 }
 
-function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
+function Editor({ item, set, all, idPrefix, name, saved, onLight, found }) {
   const title = item.title || item.autoTitle;
   const rivals = useMemo(() => rivalsOf(item, all), [item.keyword, all]);
   // Funzione e non componente: altrimenti il campo perde il cursore a ogni lettera.
@@ -172,6 +175,11 @@ function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
           <label htmlFor={idPrefix + 'noindex'}>Nascondi ai motori di ricerca</label>
         </div>
       </details>
+      <details open={!!readSchema(item.schema).type || undefined}>
+        <summary>Dati strutturali della pagina</summary>
+        <Schema value={item.schema || ''} set={(schema) => set({ schema })} idPrefix={idPrefix} name={name && (item.schema || '') !== (saved.schema || '') ? 'ad_seo[schema]' : undefined} pageName={item.name} />
+      </details>
+      {found ? <Queries rows={found[3]} /> : null}
       <Analysis item={item} all={all} rivals={rivals} saved={saved} onLight={onLight} />
     </div>
   );
@@ -207,19 +215,19 @@ function Box({ initial }) {
   return <Editor item={item} all={all} idPrefix="ad-seo-field-" name saved={saved} set={(v) => setItem((i) => ({ ...i, ...v }))} />;
 }
 
-const FIELDS = ['title', 'desc', 'keyword', 'related', 'canonical', 'noindex', 'og_title', 'og_desc', 'og_image'];
+const FIELDS = ['title', 'desc', 'keyword', 'related', 'canonical', 'noindex', 'og_title', 'og_desc', 'og_image', 'schema'];
 const pick = (item) => Object.fromEntries(FIELDS.map((f) => [f, item[f] || '']));
 /** Solo i campi cambiati: così non si sovrascrive quello che altri hanno salvato nel frattempo. */
 const changes = (item, saved) => Object.fromEntries(Object.entries(pick(item)).filter(([f, v]) => v !== (saved[f] || '')));
 const same = (a, b) => !!a && !!b && FIELDS.every((f) => (a[f] || '') === (b[f] || ''));
 
-function Dialog({ item, set, all, onClose, onSave, saving, saved, onLight }) {
+function Dialog({ item, set, all, onClose, onSave, saving, saved, onLight, found }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
   return (
     <dialog ref={ref} className="ad-dialog" onClose={onClose} aria-label={'SEO di ' + item.name}>
       <header><h2>{item.name}</h2><button type="button" className="ad-btn" onClick={() => ref.current.close()}>Chiudi</button></header>
-      <Editor item={item} set={set} all={all} idPrefix="ad-dlg-" saved={saved} onLight={onLight} />
+      <Editor item={item} set={set} all={all} idPrefix="ad-dlg-" saved={saved} onLight={onLight} found={found} />
       <footer><button type="button" className="ad-btn ad-btn-primary" onClick={onSave} disabled={saving}>{saving ? 'Salvo…' : 'Salva'}</button></footer>
     </dialog>
   );
@@ -242,10 +250,11 @@ function App() {
   const [scan, setScan] = useState(null);
   const stop = useRef(false);
   const [redirect, setRedirect] = useState('');
+  const [google, setGoogle] = useState(null);
 
   const load = () => api('').then((list) => { setSaved(list); setItems(list); return list; }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message }));
   // Le pagine mai lette, o cambiate dopo l'ultima lettura, si analizzano da sole.
-  useEffect(() => { load().then((list) => { const todo = (list || []).filter((i) => i.canEdit && i.status === 'publish' && !stateOf(i.light)).slice(0, 60); if (todo.length) analyze(todo, list, true); }); return () => { stop.current = true; }; }, []);
+  useEffect(() => { api('/google').then((d) => setGoogle(byPath(d)), () => {}); load().then((list) => { const todo = (list || []).filter((i) => i.canEdit && i.status === 'publish' && !stateOf(i.light)).slice(0, 60); if (todo.length) analyze(todo, list, true); }); return () => { stop.current = true; }; }, []);
 
   const set = (id, v) => setItems((list) => list.map((i) => (i.id === id ? { ...i, ...v } : i)));
   const before = useMemo(() => new Map((saved || []).map((i) => [i.id, i])), [saved]);
@@ -327,7 +336,7 @@ function App() {
       <nav className="ad-tabs" aria-label="Sezioni SEO">
         <button type="button" aria-current={tab === 'list' ? 'page' : undefined} onClick={() => setTab('list')}>Tutti i contenuti</button>
         <button type="button" aria-current={tab === 'conflicts' ? 'page' : undefined} onClick={() => setTab('conflicts')}>Cannibalizzazione{groups.length ? ` (${groups.length})` : ''}</button>
-        {[['links', 'Link'], ['images', 'Immagini'], ...(CONFIG.canImport ? [['redirects', 'Redirect e 404']] : [])].map(([k, text]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setRedirect(''); setMessage(null); }}>{text}</button>)}
+        {[['google', 'Google'], ['rivals', 'Competitor'], ['links', 'Link'], ['images', 'Immagini'], ...(CONFIG.canImport ? [['redirects', 'Redirect e 404']] : [])].map(([k, text]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setRedirect(''); setMessage(null); }}>{text}</button>)}
         {CONFIG.settings ? <a href={CONFIG.settings}>Impostazioni</a> : null}
       </nav>
       <div role="status" aria-live="polite">{message ? <p className={message.error ? 'ad-error' : 'ad-okay'}>{message.text}</p> : null}</div>
@@ -335,6 +344,8 @@ function App() {
       {scan ? <div className="ad-progress"><progress max={scan.total} value={scan.done} aria-label="Analisi delle pagine" /><span>{scan.done} di {scan.total} pagine</span><button type="button" className="ad-link" onClick={() => { stop.current = true; }}>Ferma</button></div> : null}
 
       {tab === 'links' ? <Links items={saved} scanning={!!scan} onScan={analyze} onRedirect={CONFIG.canImport ? (path) => { setRedirect(path); setTab('redirects'); } : null} onOpen={setOpen} />
+        : tab === 'google' ? <Google items={saved} data={google} setData={setGoogle} onOpen={setOpen} />
+        : tab === 'rivals' ? <Rivals items={saved} google={google} onOpen={setOpen} />
         : tab === 'images' ? <Images />
         : tab === 'redirects' ? <Redirects items={saved} start={redirect} />
         : tab === 'conflicts' ? (
@@ -375,7 +386,7 @@ function App() {
           {changed.length ? <div className="ad-savebar"><button type="button" className="ad-btn ad-btn-primary" disabled={saving} onClick={() => save(changed)}>{saving ? 'Salvo…' : `Salva ${changed.length} ${changed.length === 1 ? 'modifica' : 'modifiche'}`}</button> <button type="button" className="ad-btn" disabled={saving} onClick={() => setItems(saved)}>Annulla</button></div> : null}
         </>
       )}
-      {current ? <Dialog key={open} item={current} saved={before.get(open)} onLight={(l) => setLight(open, l)} all={items} set={(v) => set(open, v)} saving={saving} onClose={() => setOpen(0)} onSave={() => save([current])} /> : null}
+      {current ? <Dialog key={open} item={current} saved={before.get(open)} found={google && google.pages[pathOf(current.url)]} onLight={(l) => setLight(open, l)} all={items} set={(v) => set(open, v)} saving={saving} onClose={() => setOpen(0)} onSave={() => save([current])} /> : null}
     </div>
   );
 }

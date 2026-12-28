@@ -1,5 +1,10 @@
 # Registro delle modifiche
 
+## 0.9.0
+- SEO: confronto con un competitor. Leggi le sue pagine pubbliche e vedi, accanto alle tue, quelle simili, le frasi su cui puntano e gli argomenti che ha solo lui.
+- SEO: dati di Search Console, con ricerche, clic e posizione delle tue pagine, e le ricerche vicine alla prima pagina.
+- SEO: dati strutturali per pagina: servizio, prodotto e domande frequenti.
+
 ## 0.8.1
 - SEO: il semaforo visto nella pagina ora arriva sempre anche negli elenchi. Prima, salvando dall'editor di WordPress, restava su "da analizzare".
 - SEO: aprendo il pannello, le pagine mai lette o cambiate si analizzano da sole.
