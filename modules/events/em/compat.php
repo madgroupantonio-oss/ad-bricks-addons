@@ -151,6 +151,10 @@ function ad_em_mirror( $id ) {
 		return;
 	}
 	ad_em_mirror_fields( $id );
+	ad_em_mirror_dates( $id );
+}
+
+function ad_em_mirror_dates( $id ) {
 	$now  = current_time( 'mysql' );
 	$best = null;
 	foreach ( ad_events_get_dates( $id ) as $row ) {

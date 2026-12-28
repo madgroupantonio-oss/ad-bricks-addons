@@ -12,6 +12,7 @@ export function EventsManager({ Tabs, Message, api, home }) {
   const [plan, setPlan] = useState(null);
   const [message, setMessage] = useState(null);
   const [work, setWork] = useState(null);
+  const [short, setShort] = useState(null);
   const fail = (e) => { setWork(null); setMessage({ error: true, text: e.message }); };
   useEffect(() => { api('events-em').then(setPlan, fail); }, []);
 
@@ -21,13 +22,28 @@ export function EventsManager({ Tabs, Message, api, home }) {
     try {
       for (let r = {}; !r.finished;) {
         const before = r.done;
-        r = await api('events-em', { action: 'run' });
+        r = await api('events-em', { action: 'run', nocountry });
         if (!r.finished && r.done === before) throw new Error('L\'importazione non va avanti. Ricarica la pagina e riprova.');
         setWork(r);
       }
       setPlan(await api('events-em'));
       setWork(null);
       setMessage({ text: 'Importazione finita, Yeah! Ora controlla e poi disattiva Events Manager.' });
+    } catch (e) { fail(e); }
+  };
+  const repair = async () => {
+    setMessage(null);
+    setWork({ repair: true });
+    try {
+      let fixed = 0;
+      for (let r = {}; !r.finished;) {
+        r = await api('events-em', { action: 'repair', nocountry });
+        if (!r.finished && !r.fixed) throw new Error('La correzione non va avanti. Ricarica la pagina e riprova.');
+        fixed += r.fixed;
+      }
+      setPlan(await api('events-em'));
+      setWork(null);
+      setMessage({ text: `${n(fixed, 'evento corretto', 'eventi corretti')}, Yeah!` });
     } catch (e) { fail(e); }
   };
   const findMap = async () => {
@@ -52,6 +68,10 @@ export function EventsManager({ Tabs, Message, api, home }) {
   };
 
   const c = plan && plan.count;
+  const nocountry = short === null ? !!(plan && plan.nocountry) : short;
+  const fix = plan ? plan.repair : { places: 0, times: 0, country: 0, check: [] };
+  const todo = fix.places + fix.times + (nocountry ? fix.country : 0);
+  const country = (id) => <p className="ad-ev-switch"><input type="checkbox" role="switch" className="ad-switch" id={id} checked={nocountry} disabled={!!work} onChange={(e) => setShort(e.target.checked)} /><label htmlFor={id}>Lascia il paese fuori dagli indirizzi ({plan.country.join(', ')})</label></p>;
   const left = c ? c.events - c.done : 0;
   const things = c ? [
     n(c.events, 'evento', 'eventi') + (c.series ? `, di cui ${n(c.series, 'si ripete', 'si ripetono')}` : '') + ` (${n(c.dates, 'data', 'date')} in tutto)`,
@@ -73,12 +93,25 @@ export function EventsManager({ Tabs, Message, api, home }) {
           <p>Gli eventi vengono copiati qui. Gli originali non cambiano, quindi puoi sempre tornare indietro. Nessuna email parte.</p>
           <ul className="ad-em-list">{things.map((t) => <li key={t}>{t}</li>)}</ul>
           {plan.templates.length ? <><h3 className="ad-em-sub">Modelli di Bricks</h3><p>Di questi modelli si crea una copia per i nuovi eventi, con le stesse impostazioni. L'originale resta.</p><Links items={plan.templates} /></> : null}
-          {work && !work.map ? <div className="ad-em-work" role="status"><progress max={work.total || 1} value={work.done} aria-label="Importazione" /><span>{work.done} di {work.total}</span></div> : null}
+          {plan.country.length && left ? country('ad-em-country') : null}
+          {work && !work.map && !work.repair ? <div className="ad-em-work" role="status"><progress max={work.total || 1} value={work.done} aria-label="Importazione" /><span>{work.done} di {work.total}</span></div> : null}
           <p className="ad-actions">
-            {left || !plan.finished ? <button type="button" className="ad-btn ad-btn-primary" disabled={!!work} onClick={run}>{work ? 'Importo…' : c.done ? `Importa ${n(left, 'evento che manca', 'eventi che mancano')}` : 'Importa tutto'}</button> : <strong>{n(c.done, 'evento importato', 'eventi importati')}</strong>}
+            {left || !plan.finished ? <button type="button" className="ad-btn ad-btn-primary" disabled={!!work} onClick={run}>{work && !work.map && !work.repair ? 'Importo…' : c.done ? `Importa ${n(left, 'evento che manca', 'eventi che mancano')}` : 'Importa tutto'}</button> : <strong>{n(c.done, 'evento importato', 'eventi importati')}</strong>}
             {c.done && !work ? <button type="button" className="ad-link" onClick={undo}>Annulla l'importazione</button> : null}
           </p>
         </section>
+
+        {c.done && (fix.places || fix.times || fix.country || fix.check.length) ? <section className="ad-card">
+          <h2>Correggi gli eventi importati</h2>
+          <p>Gli eventi restano gli stessi, con pagine e modelli. Quello che hai cambiato a mano non si tocca.</p>
+          {fix.places || fix.times ? <ul className="ad-em-list">
+            {fix.places ? <li>{n(fix.places, 'evento ha', 'eventi hanno')} una barra di troppo davanti all'apostrofo nel luogo</li> : null}
+            {fix.times ? <li>{n(fix.times, 'evento segnato', 'eventi segnati')} "tutto il giorno" ma con un orario in Events Manager</li> : null}
+          </ul> : null}
+          {fix.country ? country('ad-em-country-fix') : null}
+          {fix.places || fix.times || fix.country ? <p className="ad-actions"><button type="button" className="ad-btn ad-btn-primary" disabled={!!work || !todo} onClick={repair}>{work && work.repair ? 'Correggo…' : 'Correggi gli eventi importati'}</button></p> : null}
+          {fix.check.length ? <><p>In Events Manager hanno un orario, ma qui li hai cambiati a mano. Controlla se l'orario serve:</p><Links items={fix.check} /></> : null}
+        </section> : null}
 
         {plan.notes.length ? <section className="ad-card"><h2>Da sapere</h2>{plan.notes.map((note, i) => <div className="ad-em-note" key={i}><p>{note.text}</p><Links items={note.links} /></div>)}</section> : null}
 

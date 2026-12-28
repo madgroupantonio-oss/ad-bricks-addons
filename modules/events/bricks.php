@@ -156,15 +156,8 @@ foreach ( array( 'section', 'container', 'block', 'div', 'accordion', 'slider', 
 }
 unset( $ad_events_name );
 
-/**
- * Il numero nell'indirizzo (/page/2/) riguarda solo i cicli con una paginazione:
- * con due cicli nella stessa pagina, l'altro resta fermo. Nelle chiamate in
- * sottofondo Bricks chiede la pagina di un ciclo preciso.
- */
-function ad_events_bricks_is_paged( $element_id ) {
-	if ( defined( 'REST_REQUEST' ) || wp_doing_ajax() ) {
-		return true;
-	}
+/** Gli elementi di Bricks della pagina, area per area. */
+function ad_events_bricks_sources() {
 	$sources = array();
 	if ( class_exists( '\Bricks\Frontend' ) && isset( \Bricks\Frontend::$elements ) ) {
 		$sources[] = (array) \Bricks\Frontend::$elements;
@@ -174,6 +167,19 @@ function ad_events_bricks_is_paged( $element_id ) {
 			$sources[] = is_array( $area ) ? $area : array();
 		}
 	}
+	return $sources;
+}
+
+/**
+ * Il numero nell'indirizzo (/page/2/) riguarda solo i cicli con una paginazione:
+ * con due cicli nella stessa pagina, l'altro resta fermo. Nelle chiamate in
+ * sottofondo Bricks chiede la pagina di un ciclo preciso.
+ */
+function ad_events_bricks_is_paged( $element_id ) {
+	if ( defined( 'REST_REQUEST' ) || wp_doing_ajax() ) {
+		return true;
+	}
+	$sources = ad_events_bricks_sources();
 	$paged = array();
 	foreach ( $sources as $elements ) {
 		foreach ( $elements as $element ) {
@@ -193,6 +199,11 @@ function ad_events_bricks_is_paged( $element_id ) {
 	return ! $paged || in_array( '', $paged, true ) || in_array( 'main', $paged, true ) || in_array( $element_id, $paged, true );
 }
 
+/** Pagina chiesta da Bricks in sottofondo, 0 se non è una di quelle chiamate. */
+function ad_events_bricks_ajax_page() {
+	return is_callable( array( '\Bricks\Helpers', 'get_ajax_current_page' ) ) ? (int) \Bricks\Helpers::get_ajax_current_page() : 0;
+}
+
 /** Pagina attuale di una query, dal numero di pagina di Bricks o di WordPress. */
 function ad_events_bricks_page( $query ) {
 	if ( ! ad_events_bricks_is_paged( (string) $query->element_id ) ) {
@@ -202,7 +213,7 @@ function ad_events_bricks_page( $query ) {
 	if ( isset( $query->query_vars['paged'] ) ) {
 		$page = (int) $query->query_vars['paged'];
 	}
-	return max( 1, $page, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+	return max( 1, $page, ad_events_bricks_ajax_page(), (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
 }
 
 /** Risultati già letti in questa pagina: elemento => pagine e totale. */
@@ -253,6 +264,64 @@ add_filter(
 	},
 	10,
 	2
+);
+
+/* L'elemento Paginazione accetta le query di un plugin solo se il plugin dice le pagine (Bricks 2.2). */
+
+/** Risultati del ciclo a cui punta una paginazione, null se non è un ciclo di eventi. */
+function ad_events_bricks_paged( $settings, $element ) {
+	$own    = (array) ( is_object( $element ) ? $element->settings ?? array() : ( $element['settings'] ?? array() ) );
+	$target = (string) ( $own['queryId'] ?? '' );
+	$found  = ad_events_bricks_result( $target );
+	if ( $found ) {
+		return $found;
+	}
+	// La paginazione può stare prima del ciclo, o essere disegnata da sola nell'editor.
+	$settings = (array) $settings;
+	foreach ( ad_events_bricks_sources() as $elements ) {
+		foreach ( $elements as $one ) {
+			if ( $target && is_array( $one ) && ( $one['id'] ?? '' ) === $target ) {
+				$settings = (array) ( $one['settings'] ?? array() );
+			}
+		}
+	}
+	if ( AD_EVENTS_QUERY !== ( $settings['query']['objectType'] ?? $settings['objectType'] ?? '' ) ) {
+		return null;
+	}
+	return ad_events_query( ad_events_bricks_args( $settings ) );
+}
+
+add_filter(
+	'bricks/pagination/custom_logic',
+	function ( $custom, $settings, $element = null ) {
+		return ad_events_bricks_paged( $settings, $element ) ? true : $custom;
+	},
+	10,
+	3
+);
+
+add_filter(
+	'bricks/pagination/total_pages',
+	function ( $total, $settings, $element = null ) {
+		$found = ad_events_bricks_paged( $settings, $element );
+		return $found ? max( 1, (int) $found['pages'] ) : $total;
+	},
+	10,
+	3
+);
+
+add_filter(
+	'bricks/pagination/current_page',
+	function ( $page, $settings, $element = null ) {
+		$found = ad_events_bricks_paged( $settings, $element );
+		if ( ! $found ) {
+			return $page;
+		}
+		$now = max( 1, ad_events_bricks_ajax_page(), (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+		return min( $now, max( 1, (int) $found['pages'] ) );
+	},
+	10,
+	3
 );
 
 // Dentro il ciclo il contenuto è l'evento, così funzionano anche {post_title}, {featured_image}...

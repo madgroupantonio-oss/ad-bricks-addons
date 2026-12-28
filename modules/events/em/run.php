@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/read.php';
 require_once __DIR__ . '/templates.php';
+require_once __DIR__ . '/repair.php';
 
 /** Già importati: chiave => id del nostro evento. */
 function ad_em_done() {
@@ -69,6 +70,9 @@ function ad_em_plan() {
 		'slug'      => ad_em_slugs()[0],
 		'plugins'   => admin_url( 'plugins.php' ),
 		'example'   => ad_em_example( $done ),
+		'nocountry' => ! empty( $state['nocountry'] ),
+		'country'   => ad_em_countries( $plan['units'] ),
+		'repair'    => ad_em_repair_plan( $plan['units'], $done ),
 	);
 }
 
@@ -381,14 +385,23 @@ function ad_em_import_terms() {
 
 /** Tutto il giorno, anche quando era scritto come 00:00 – 23:59. */
 function ad_em_all_day( $row ) {
+	if ( ad_em_flag_only( $row ) ) {
+		return false;
+	}
 	return (int) $row->event_all_day || ( '00:00:00' === $row->event_start_time && in_array( $row->event_end_time, array( '23:59:00', '23:59:59' ), true ) );
+}
+
+/** Segnato "tutto il giorno" ma con un orario vero: vale l'orario, come nel sito di prima. */
+function ad_em_flag_only( $row ) {
+	return (int) $row->event_all_day && ! in_array( (string) $row->event_start_time, array( '', '00:00:00' ), true );
 }
 
 /** Orari di una riga: giorno e ore di inizio e fine, vuoti se non servono. */
 function ad_em_times( $row ) {
 	$all   = ad_em_all_day( $row );
+	$none  = ad_em_flag_only( $row ) && in_array( (string) $row->event_end_time, array( '00:00:00', '23:59:00', '23:59:59' ), true );
 	$from  = $all ? '' : substr( (string) $row->event_start_time, 0, 5 );
-	$to    = $all ? '' : substr( (string) $row->event_end_time, 0, 5 );
+	$to    = $all || $none ? '' : substr( (string) $row->event_end_time, 0, 5 );
 	$first = (string) $row->event_start_date;
 	$last  = $row->event_end_date && $row->event_end_date >= $first ? (string) $row->event_end_date : $first;
 	if ( $to === $from && $last === $first ) {
@@ -396,6 +409,26 @@ function ad_em_times( $row ) {
 		$to = '';
 	}
 	return array( $first, $from, $last, $to );
+}
+
+/** Inizio e fine di una riga come stanno nella tabella delle date. */
+function ad_em_want( $row ) {
+	list( $day, $from, $last, $until ) = ad_em_times( $row );
+	if ( $from && $until && $last === $day && $until <= $from ) {
+		$last = gmdate( 'Y-m-d', strtotime( $day . ' UTC' ) + DAY_IN_SECONDS );
+	}
+	return array( $day . ' ' . ( $from ? $from . ':00' : '00:00:00' ), $last . ' ' . ( $until ? $until . ':00' : '23:59:59' ) );
+}
+
+/** Righe da importare di un evento. Una serie senza date usa la sua prima data. */
+function ad_em_unit_dates( $unit ) {
+	$dates = array_slice( $unit['dates'], -AD_EVENTS_MAX );
+	if ( ! $dates ) {
+		$row                 = clone $unit['main'];
+		$row->event_end_date = $row->event_start_date;
+		$dates               = array( $row );
+	}
+	return $dates;
 }
 
 /** La ricorrenza più semplice che dà proprio queste date, altrimenti l'elenco. */
@@ -443,13 +476,8 @@ function ad_em_import_unit( $key, $unit, $terms ) {
 	global $wpdb;
 	$main  = $unit['main'];
 	$old   = get_post( $main->post_id );
-	$dates = array_slice( $unit['dates'], -AD_EVENTS_MAX );
-	$bare  = ! $dates;
-	if ( $bare ) {
-		$row                 = clone $main;
-		$row->event_end_date = $row->event_start_date;
-		$dates               = array( $row );
-	}
+	$dates = ad_em_unit_dates( $unit );
+	$bare  = ! $unit['dates'];
 	$twin = false !== strpos( $key, '@' );
 	$id   = wp_insert_post(
 		wp_slash(
@@ -554,11 +582,7 @@ function ad_em_import_unit( $key, $unit, $terms ) {
 		if ( ! $row ) {
 			continue;
 		}
-		list( $day, $from, $last, $until ) = ad_em_times( $row );
-		if ( $from && $until && $last === $day && $until <= $from ) {
-			$last = gmdate( 'Y-m-d', strtotime( $day . ' UTC' ) + DAY_IN_SECONDS );
-		}
-		$want = array( $day . ' ' . ( $from ? $from . ':00' : '00:00:00' ), $last . ' ' . ( $until ? $until . ':00' : '23:59:59' ) );
+		$want = ad_em_want( $row );
 		$set  = array();
 		if ( array( $date->start_at, $date->end_at ) !== $want ) {
 			$set = array(
@@ -586,6 +610,7 @@ function ad_em_import_unit( $key, $unit, $terms ) {
 			add_post_meta( $id, '_ad_em_slug', $one->post->post_name . ( $unit['series'] && $one !== $main ? '|' . $one->event_start_date : '' ) );
 		}
 	}
+	add_post_meta( $id, '_ad_em_fix', 1, true );
 	add_post_meta( $id, '_ad_em', $key, true );
 	do_action( 'ad_event_changed', $id );
 	return $id;
@@ -674,7 +699,10 @@ function ad_em_find_map() {
 	$found = 0;
 	if ( $todo ) {
 		$ask = new WP_REST_Request( 'GET' );
-		$ask->set_query_params( array( 'q' => $where ) );
+		// Il paese aiuta a non finire in una città con lo stesso nome, anche se non si mostra.
+		$parts   = get_post_meta( $todo[ $where ][0], '_ad_em_place', true );
+		$country = is_array( $parts ) && ( $parts['of'] ?? '' ) === $where ? (string) ( $parts['COUNTRY'] ?? '' ) : '';
+		$ask->set_query_params( array( 'q' => $country && ! str_ends_with( $where, $country ) ? $where . ', ' . $country : $where ) );
 		$back = ad_events_rest_geocode( $ask );
 		if ( is_wp_error( $back ) && 404 !== ( $back->get_error_data()['status'] ?? 0 ) ) {
 			return $back;
