@@ -1,5 +1,8 @@
 # Registro delle modifiche
 
+## 0.15.2
+- Eventi: con Bricks le immagini compaiono anche dopo aver cambiato mese o pagina, filtrato o caricato altri eventi.
+
 ## 0.15.1
 - Eventi: l'elemento Paginazione di Bricks mostra i numeri di pagina anche per i cicli con Query eventi. Serve Bricks 2.2 o successivo.
 - Passaggio da Events Manager: niente più barra davanti all'apostrofo nei nomi dei luoghi e negli indirizzi.

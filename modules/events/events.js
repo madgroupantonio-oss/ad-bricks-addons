@@ -20,6 +20,8 @@
   }
   function changed(box) {
     if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+    // Bricks carica le immagini solo quando si vedono, ma quelle arrivate dopo vanno segnalate.
+    if (typeof window.bricksLazyLoad === 'function') window.bricksLazyLoad();
     watchMore(box);
     box.dispatchEvent(new CustomEvent('ad:events', { bubbles: true }));
   }
