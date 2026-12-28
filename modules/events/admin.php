@@ -20,7 +20,7 @@ add_action(
 );
 
 function ad_events_render_page() {
-	echo '<div class="ad-panel ad-events-admin"><hr class="wp-header-end"><div id="ad-events-app"></div></div>';
+	echo '<div class="ad-panel ad-events-admin"><hr class="wp-header-end"><div id="ad-events-app"></div><p>' . ad_addons_guide_link( 'events' ) . '</p></div>';
 }
 
 // Le schermate standard portano alla nostra, da qualunque link ci si arrivi.

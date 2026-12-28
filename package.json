@@ -2,7 +2,7 @@
   "name": "ad-bricks-addons",
   "private": true,
   "scripts": {
-    "build": "node bin/build-js.mjs",
+    "build": "node bin/build-js.mjs && node bin/build-guide.mjs",
     "test": "node --test src/*/*.test.mjs"
   },
   "devDependencies": {

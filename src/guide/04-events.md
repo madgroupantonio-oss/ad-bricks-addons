@@ -1,0 +1,65 @@
+## Eventi
+
+Gli eventi si creano dal menu **Eventi > Nuovo evento** e si mostrano nel sito con un elemento di Bricks o con un codice.
+
+### Creare un evento
+
+1. Scrivi il titolo e scegli la copertina.
+2. In **Quando** metti data e ora. Se si ripete, scegli ogni giorno, settimana o mese e quando termina.
+3. In **Dove** scegli Di persona, Online o Entrambi. Scrivi l'indirizzo e premi **Trova sulla mappa**, poi correggi il segnaposto se serve.
+4. In **Dettagli** scrivi la descrizione e scegli categoria, prezzo e stato. **In evidenza** serve per lo slider.
+5. Se servono, aggiungi la galleria e accendi **Consenti le prenotazioni**.
+6. Premi **Pubblica**.
+
+Il colore appartiene alla categoria: cambiarlo cambia tutti gli eventi di quella categoria. Il prezzo è solo informativo, il plugin non incassa pagamenti.
+
+Titolo SEO e descrizione di un evento si compilano da **SupermegaYeah toolkit > SEO**.
+
+### Cambiare una sola data
+
+Salva l'evento, poi vai in **Date una per una** e premi **Modifica** accanto alla data. Puoi spostarla, cambiarne i posti, annullarla o toglierla. Una data con prenotazioni non si può togliere: segnala come annullata.
+
+Se annulli o sposti una data, il plugin non avvisa chi ha prenotato: scrivi tu ai partecipanti.
+
+### Mostrare gli eventi
+
+In Bricks:
+
+- **AD Eventi** mostra l'elenco. Scegli layout, filtri per i visitatori, quali eventi e aspetto delle schede.
+- **AD Scheda evento** mostra le parti di un singolo evento, da usare nel modello della pagina evento.
+- **Query eventi**, tra i tipi di query, serve per costruire schede tue con i tag dinamici del gruppo "AD Eventi".
+
+Con altri temi incolla un codice nella pagina:
+
+- `[ad_events layout="grid"]` mostra gli eventi in programma.
+- `[ad_events layout="list" per_page="6" cats="musica" filters="cat,when,search" paging="more"]` aggiunge filtri e pagine.
+- `[ad_event id="123" parts="info,booking,map"]` mostra alcune parti di un evento.
+
+| Layout | Valore nel codice |
+| --- | --- |
+| Calendario | `calendar` |
+| Lista per mese | `list` |
+| Griglia di schede | `grid` |
+| Griglia con immagine a tutta scheda | `cover` |
+| Griglia a tinta unita | `color` |
+| Slider | `slider` |
+
+Per mostrare nello slider solo gli eventi scelti, usa **Solo in evidenza** in Bricks o `featured="1"` nel codice.
+
+La pagina di ogni evento è già pronta: sotto il testo compaiono data, luogo, prenotazione, galleria e mappa. Se in Bricks crei un modello per gli eventi, comanda il modello.
+
+### Prenotazioni ed email
+
+I posti valgono per ogni data. Vuoto vuol dire senza limite. Chi prenota riceve la conferma con il link per annullare, e tu ricevi un avviso.
+
+Le trovi in **Eventi > Prenotazioni**, dove puoi annullarle, ripristinarle o scaricarle per Excel. Se annulli tu una prenotazione, la persona non riceve nessuna email.
+
+Prima di aprire le prenotazioni:
+
+- Imposta un SMTP sul sito, altrimenti le email finiscono spesso nello spam.
+- Su SiteGround crea un cron reale ogni ora in Site Tools > Devs > Cron Jobs. Senza, i promemoria partono solo quando qualcuno visita il sito.
+- In **Pannello > Eventi** controlla l'email che riceve gli avvisi e i testi delle email.
+- Scegli dopo quanti giorni cancellare i dati delle prenotazioni. Con 0 restano sempre.
+- Fai una prenotazione di prova con una tua email.
+
+La mappa si carica solo dopo il consenso ai cookie di CookieFirst o quando il visitatore preme il pulsante. Lo scegli in **Consenso per la mappa**.

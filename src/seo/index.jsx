@@ -89,7 +89,7 @@ function seoChecks(item, page, rivals) {
 }
 export function rivalsOf(item, all) {
   const own = stems(item.keyword || '').sort().join(' ');
-  return own ? all.filter((o) => o.id !== item.id && !o.noindex && stems(o.keyword || '').sort().join(' ') === own) : [];
+  return own ? all.filter((o) => o.id !== item.id && (o.lang || '') === (item.lang || '') && !o.noindex && stems(o.keyword || '').sort().join(' ') === own) : [];
 }
 
 function Analysis({ item, all, rivals, saved, onLight }) {

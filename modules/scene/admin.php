@@ -15,7 +15,7 @@ add_action(
 );
 
 function ad_scene_render_page() {
-	echo '<div class="ad-panel ad-scenes-admin"><hr class="wp-header-end"><div id="ad-scenes-app"></div></div>';
+	echo '<div class="ad-panel ad-scenes-admin"><hr class="wp-header-end"><div id="ad-scenes-app"></div><p>' . ad_addons_guide_link( 'scene' ) . '</p></div>';
 }
 
 add_action(

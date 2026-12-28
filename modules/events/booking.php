@@ -118,7 +118,7 @@ function ad_events_rest_book( $request ) {
 	}
 
 	// Una prenotazione alla volta per data, così due persone non prendono lo stesso posto.
-	$lock  = 'ad_event_' . $wpdb->prefix . $row->id;
+	$lock  = 'ad_event_' . $wpdb->prefix . min( ad_events_same_date( $row->id ) );
 	$mysql = ! defined( 'DB_ENGINE' ) || 'sqlite' !== DB_ENGINE;
 	if ( $mysql ) {
 		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );

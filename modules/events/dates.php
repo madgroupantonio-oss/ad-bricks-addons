@@ -246,8 +246,36 @@ function ad_events_booked( $date_ids ) {
 	if ( ! $date_ids ) {
 		return array();
 	}
-	$rows = $wpdb->get_results( 'SELECT date_id, SUM(seats) AS n FROM ' . ad_events_table( 'bookings' ) . " WHERE status = 'confirmed' AND date_id IN (" . implode( ',', $date_ids ) . ') GROUP BY date_id' );
-	return array_map( 'intval', wp_list_pluck( $rows, 'n', 'date_id' ) );
+	$same = array();
+	foreach ( $date_ids as $id ) {
+		$same[ $id ] = ad_events_same_date( $id );
+	}
+	$all   = array_unique( array_merge( ...array_values( $same ) ) );
+	$rows  = $wpdb->get_results( 'SELECT date_id, SUM(seats) AS n FROM ' . ad_events_table( 'bookings' ) . " WHERE status = 'confirmed' AND date_id IN (" . implode( ',', $all ) . ') GROUP BY date_id' );
+	$count = array_map( 'intval', wp_list_pluck( $rows, 'n', 'date_id' ) );
+	$out   = array();
+	foreach ( $same as $id => $list ) {
+		$sum = array_sum( array_intersect_key( $count, array_flip( $list ) ) );
+		if ( $sum ) {
+			$out[ $id ] = $sum;
+		}
+	}
+	return $out;
+}
+
+/** La stessa data nelle altre lingue: i posti sono in comune. Senza Polylang è solo lei. */
+function ad_events_same_date( $date_id ) {
+	global $wpdb;
+	static $cache = array();
+	if ( isset( $cache[ $date_id ] ) || ! function_exists( 'pll_get_post_translations' ) ) {
+		return $cache[ $date_id ] ?? array( (int) $date_id );
+	}
+	$row = ad_events_get_date( $date_id );
+	$ids = $row ? array_filter( array_map( 'absint', pll_get_post_translations( $row->event_id ) ) ) : array();
+	$all = $ids ? array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . ad_events_table() . ' WHERE slot = %s AND event_id IN (' . implode( ',', $ids ) . ')', $row->slot ) ) ) : array();
+
+	$cache[ $date_id ] = array_values( array_unique( array_merge( array( (int) $date_id ), $all ) ) );
+	return $cache[ $date_id ];
 }
 
 /**

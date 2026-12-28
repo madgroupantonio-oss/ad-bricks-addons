@@ -58,8 +58,16 @@ function ad_addons_get( $key ) {
 add_action(
 	'admin_menu',
 	function () {
-		add_menu_page( 'SupermegaYeah toolkit', 'SupermegaYeah toolkit', 'manage_options', 'ad-addons', 'ad_addons_render_page', 'dashicons-screenoptions', 81 );
+		add_menu_page( 'SupermegaYeah toolkit', 'SupermegaYeah toolkit', 'manage_options', 'ad-addons', 'ad_addons_render_page', AD_ADDONS_URL . 'assets/menu.png', 81 );
 		add_submenu_page( 'ad-addons', 'SupermegaYeah toolkit', __( 'Pannello', 'ad-bricks-addons' ), 'manage_options', 'ad-addons' );
+	}
+);
+
+add_action(
+	'admin_head',
+	function () {
+		// WordPress mostra le immagini del menu a grandezza naturale e un po' trasparenti.
+		echo '<style>#toplevel_page_ad-addons .wp-menu-image img{width:22px;height:22px;padding:6px 0 0;opacity:1}</style>';
 	}
 );
 
@@ -177,7 +185,7 @@ function ad_addons_render_page() {
 	$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	$tab  = isset( $tabs[ $tab ] ) ? $tab : '';
 
-	echo '<div class="wrap ad-panel"><h1>SupermegaYeah toolkit <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1>';
+	echo '<div class="wrap ad-panel"><h1><img src="' . esc_url( AD_ADDONS_URL . 'assets/icon.png' ) . '" alt="">SupermegaYeah toolkit <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1>';
 	echo '<hr class="wp-header-end">';
 	settings_errors(); // Fuori dal menu Impostazioni WordPress non mostra da solo la conferma di salvataggio.
 
@@ -195,6 +203,7 @@ function ad_addons_render_page() {
 		if ( '' === $tab ) {
 			ad_addons_render_modules();
 		} else {
+			echo '<p class="ad-intro">' . ad_addons_guide_link( $tab ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- già pulito.
 			ad_addons_render_fields( $tab );
 		}
 		echo '<div class="ad-savebar"><button type="submit" id="submit" class="ad-btn ad-btn-primary">' . esc_html__( 'Salva', 'ad-bricks-addons' ) . '</button></div></form>';
@@ -229,6 +238,7 @@ function ad_addons_render_modules() {
 			echo '<p>' . wp_kses( sprintf( __( 'Emergenza: aggiungi %s all\'indirizzo di una pagina per vederla senza questo modulo.', 'ad-bricks-addons' ), '<code>?' . $info[ $module ]['off'] . '=off</code>' ), array( 'code' => array() ) ) . '</p>';
 		}
 		echo '</div><div class="ad-row-side">';
+		echo ad_addons_guide_link( $module ); // phpcs:ignore WordPress.Security.EscapeOutput -- già pulito.
 		if ( isset( $tabs[ $module ] ) ) {
 			echo '<a href="' . esc_url( ad_addons_page_url( $module ) ) . '">' . esc_html__( 'Impostazioni', 'ad-bricks-addons' ) . '</a>';
 		}

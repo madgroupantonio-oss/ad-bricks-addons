@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'scene', 'maintenance' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'scene', 'translate', 'maintenance' );
 }
 
 /**
@@ -54,6 +54,10 @@ function ad_addons_module_info() {
 			'label' => __( 'Scene a livelli', 'ad-bricks-addons' ),
 			'desc'  => __( 'Composizioni animate con immagini, testi, SVG e forme su una linea del tempo. Le crei nel menu Scene con ogni tema; in Bricks c\'è anche l\'elemento "AD Scena".', 'ad-bricks-addons' ),
 			'off'   => 'ad-scene',
+		),
+		'translate'   => array(
+			'label' => __( 'Traduzioni', 'ad-bricks-addons' ),
+			'desc'  => __( 'Traduce pagine, articoli, eventi, SEO e testi di Bricks e li mette in bozza da rivedere. Le lingue le gestisce Polylang, che è gratuito e va installato.', 'ad-bricks-addons' ),
 		),
 		'maintenance' => array(
 			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),

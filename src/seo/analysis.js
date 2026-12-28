@@ -217,7 +217,9 @@ export function conflicts(items) {
   const groups = new Map();
   items.filter((i) => i.keyword && !i.noindex).forEach((i) => {
     const k = stems(i.keyword).sort().join(' ');
-    if (k) groups.set(k, [...(groups.get(k) || []), i]);
+    // La stessa parola in due lingue non fa concorrenza.
+    const key = (i.lang || '') + ':' + k;
+    if (k) groups.set(key, [...(groups.get(key) || []), i]);
   });
   return [...groups.values()].filter((g) => g.length > 1);
 }

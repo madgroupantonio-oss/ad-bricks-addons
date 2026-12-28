@@ -16,7 +16,7 @@ add_action(
 );
 
 function ad_seo_render_page() {
-	echo '<div class="wrap ad-panel ad-panel-wide"><h1>SEO</h1><hr class="wp-header-end">';
+	echo '<div class="wrap ad-panel ad-panel-wide"><h1>SEO ' . ad_addons_guide_link( 'seo' ) . '</h1><hr class="wp-header-end">';
 	ad_seo_conflict_notice();
 	echo '<div id="ad-seo-app"></div></div>';
 }

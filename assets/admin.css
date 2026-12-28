@@ -40,3 +40,33 @@ section.ad-card{padding:24px 28px}
 @media(max-width:782px){.ad-card,section.ad-card{padding-left:18px;padding-right:18px}.ad-field{grid-template-columns:1fr}.ad-image{flex-wrap:wrap}.ad-panel :is(input,select,textarea){font-size:16px}}
 @media(max-width:480px){.ad-row-side{flex-direction:column-reverse;align-items:flex-end;gap:10px}}
 @media(prefers-reduced-motion:reduce){.ad-panel input.ad-switch,.ad-panel input.ad-switch::before{transition:none}}
+.ad-guide-link{color:var(--ink);font-weight:600}
+.ad-panel h1 .ad-guide-link{font-size:13px;margin-left:12px}
+.ad-panel h1 img{width:44px;height:44px;margin-right:12px;vertical-align:middle;border-radius:50%;background:#fff}
+.ad-guide{max-width:1180px}
+.ad-guide-grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start}
+.ad-guide-index{position:sticky;top:48px;max-height:calc(100vh - 70px);overflow:auto;padding:4px}
+.ad-guide-index ul{margin:0}
+.ad-guide-index li{margin:0;padding:6px 0}
+.ad-guide-index a{color:var(--ink);font-weight:600;text-decoration:none}
+.ad-guide-index a:is(:hover,[aria-current]){text-decoration:underline;text-underline-offset:3px}
+.ad-guide-index summary{cursor:pointer}
+.ad-guide-index details ul{padding:4px 0 4px 17px}
+.ad-guide-index details li{padding:4px 0}
+.ad-guide-index details li a{font-weight:400;font-size:13px}
+.ad-guide-text :is(h2,h3,h4){scroll-margin-top:48px}
+.ad-guide-text h2{font-size:22px}
+.ad-guide-text h3{margin:32px 0 6px;font-size:16px}
+.ad-guide-text h4{margin:22px 0 4px;font-size:14px}
+.ad-panel .ad-guide-text :is(p,li,td,th){font-size:14px;line-height:1.6;color:var(--ink)}
+.ad-panel .ad-guide-text p{margin:8px 0}
+.ad-guide-text :is(ul,ol){margin:10px 0 10px 20px;max-width:68ch}
+.ad-guide-text ul{list-style:disc}
+.ad-guide-text li{margin:0 0 6px}
+.ad-guide-text a{color:var(--ink)}
+.ad-guide-text code{overflow-wrap:anywhere}
+.ad-guide-text .ad-warn{padding:10px 14px;border-radius:8px;background:#FFF1D0}
+.ad-guide-text table{width:100%;border-collapse:collapse;margin:14px 0}
+.ad-guide-text :is(th,td){padding:10px 16px 10px 0;text-align:left;vertical-align:top;border-top:1px solid #E9EEF0;overflow-wrap:anywhere}
+.ad-guide-text thead th{border:0;font-weight:600}
+@media(max-width:900px){.ad-guide-grid{grid-template-columns:1fr}.ad-guide-index{position:static;max-height:none}.ad-guide-text thead{position:absolute;clip-path:inset(50%)}.ad-guide-text :is(tbody,tr,td){display:block}.ad-guide-text tr{border-top:1px solid #E9EEF0;padding:8px 0}.ad-guide-text td{border:0;padding:4px 0}.ad-guide-text td::before{content:attr(data-label);display:block;font-size:12px;color:var(--soft)}}

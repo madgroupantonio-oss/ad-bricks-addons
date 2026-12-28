@@ -213,6 +213,7 @@ function ad_events_rest_save( $request ) {
 		}
 	}
 	ad_events_save_meta( $saved, $meta );
+	do_action( 'ad_event_changed', $saved );
 	clean_post_cache( $saved ); // Le cache di pagina ascoltano questo.
 	return ad_events_rest_item( $saved );
 }
@@ -291,6 +292,7 @@ function ad_events_rest_save_date( $request ) {
 	if ( $set ) {
 		$wpdb->update( ad_events_table(), $set, array( 'id' => $row->id ) );
 		clean_post_cache( $row->event_id );
+		do_action( 'ad_event_changed', (int) $row->event_id );
 	}
 	return ad_events_rest_item( (int) $row->event_id );
 }

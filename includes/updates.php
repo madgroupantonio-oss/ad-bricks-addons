@@ -42,6 +42,7 @@ function ad_addons_check_update( $update, $plugin_data, $plugin_file ) {
 		'slug'    => 'ad-bricks-addons',
 		'version' => $release['version'],
 		'url'     => $repo_url,
+		'icons'   => array( 'default' => AD_ADDONS_URL . 'assets/icon.png' ),
 		'package' => $repo_url . '/releases/download/' . $release['version'] . '/ad-bricks-addons.zip',
 	);
 }
@@ -69,6 +70,7 @@ function ad_addons_update_details( $result, $action, $args ) {
 		'version'       => $release['version'],
 		'author'        => esc_html( $plugin['AuthorName'] ),
 		'homepage'      => $repo_url,
+		'icons'         => array( 'default' => AD_ADDONS_URL . 'assets/icon.png' ),
 		'download_link' => $repo_url . '/releases/download/' . $release['version'] . '/ad-bricks-addons.zip',
 		'sections'      => array( 'changelog' => wpautop( esc_html( $notes ) ) ),
 	);

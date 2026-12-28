@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.10.0
+- Traduzioni: pagine, articoli, eventi, testi di Bricks, SEO, testi alternativi e categorie tradotti con Google, DeepL o un'AI, sopra Polylang gratuito. Ogni traduzione resta in bozza finché non la rileggi.
+- Traduzioni: quando cambi l'originale si traducono solo i testi nuovi, e le tue correzioni restano. Glossario e massimo di caratteri al mese.
+- Eventi: nelle varie lingue le date sono le stesse e i posti sono in comune.
+- Guida dentro il plugin, con un link da ogni modulo.
+- Nuova icona.
+
 ## 0.9.0
 - SEO: confronto con un competitor. Leggi le sue pagine pubbliche e vedi, accanto alle tue, quelle simili, le frasi su cui puntano e gli argomenti che ha solo lui.
 - SEO: dati di Search Console, con ricerche, clic e posizione delle tue pagine, e le ricerche vicine alla prima pagina.

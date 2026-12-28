@@ -102,6 +102,7 @@ function ad_seo_rest_item( $post ) {
 		'edit'     => get_edit_post_link( $post, 'raw' ),
 		'light'    => ad_seo_light( $post ),
 		'front'    => 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $post->ID,
+		'lang'     => function_exists( 'pll_get_post_language' ) ? (string) pll_get_post_language( $post->ID ) : '',
 		'canEdit'  => current_user_can( 'edit_post', $post->ID ),
 		'autoTitle' => html_entity_decode( ad_seo_auto_title( $post->ID ), ENT_QUOTES, 'UTF-8' ),
 		'autoDesc'  => html_entity_decode( ad_seo_auto_description( $post->ID ), ENT_QUOTES, 'UTF-8' ),

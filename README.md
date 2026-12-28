@@ -12,6 +12,7 @@ Il nome tecnico resta `ad-bricks-addons` (cartella, repository, impostazioni sal
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
 - `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
 - `scene`: composizioni a livelli animate, con editor proprio ed elementi per Bricks.
+- `translate`: traduzioni con Google, DeepL o AI, sopra Polylang.
 - `maintenance`: modalità manutenzione.
 
 I moduli sono spenti di default. Si accendono da SupermegaYeah toolkit, nel menu di WordPress.
@@ -22,6 +23,9 @@ Plugin > Aggiungi nuovo > Carica plugin, poi SupermegaYeah toolkit nel menu di W
 ## Pannelli React
 Il sorgente è in `src/`, il risultato compilato in `modules/<nome>/build` e va messo nel commit.
 `npm install`, poi `npm run build` e `npm test`.
+
+## Guida
+Il testo è in `src/guide/`, un file per modulo; `npm run build` crea `includes/guide.html`, che va messo nel commit. Va aggiornato a ogni versione.
 
 ## Aggiungere un modulo
 1. Crea `modules/<nome>/<nome>.php` e, se ha impostazioni, `modules/<nome>/fields.php` che restituisce l'elenco dei campi.
