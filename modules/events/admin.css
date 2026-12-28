@@ -93,3 +93,14 @@ a.ad-btn-primary:is(:hover,:focus){color:#fff}
 @media(max-width:900px){.ad-ev-section{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:782px){.ad-panel.ad-events-admin{margin-right:12px}.ad-ev-bar{top:46px;margin-right:-12px}.ad-ev-row{flex-wrap:wrap}.ad-ev-row-text{flex-basis:70%}}
 @media(max-width:600px){.ad-ev-bar{position:static}}
+.ad-ev-picked{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0}
+.ad-em-list{list-style:disc;margin:12px 0 12px 20px}
+.ad-em-links{margin:6px 0 0}
+.ad-em-links a{color:var(--ink)}
+.ad-em-sub{margin:20px 0 4px!important;font-size:14px!important}
+.ad-em-note{padding:12px 0}.ad-em-note p{margin:0}
+.ad-em-note+.ad-em-note{border-top:1px solid #E9EEF0}
+.ad-card h2.ad-em-step{margin-top:28px}
+.ad-em-work{display:flex;align-items:center;gap:14px;margin:14px 0}
+.ad-em-work progress{flex:1;max-width:420px;accent-color:var(--ink)}
+.ad-actions strong+.ad-link{margin-left:14px}

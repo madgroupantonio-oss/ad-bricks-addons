@@ -19,6 +19,12 @@ add_action(
 	}
 );
 
+/** La scheda del passaggio serve solo dove c'è, o c'era, Events Manager. */
+function ad_events_em_tab() {
+	require_once __DIR__ . '/em/read.php';
+	return (bool) ad_em_found();
+}
+
 function ad_events_render_page() {
 	echo '<div class="ad-panel ad-events-admin"><hr class="wp-header-end">';
 	if ( ! isset( $_GET['evento'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
@@ -87,6 +93,7 @@ function ad_events_enqueue_admin( $hook ) {
 				'settings' => current_user_can( 'manage_options' ) ? ad_addons_page_url( 'events' ) : '',
 				'today'    => current_time( 'Y-m-d' ),
 				'csv'      => wp_nonce_url( admin_url( 'admin-post.php?action=ad_events_csv' ), 'ad_events_csv' ),
+				'em'       => current_user_can( 'manage_options' ) && ad_events_em_tab(),
 				'cron'     => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
 			),
 			JSON_HEX_TAG | JSON_HEX_AMP

@@ -75,7 +75,7 @@ function ad_lang_state() {
 	}
 	$taxonomies = array();
 	foreach ( get_taxonomies( array( 'show_ui' => true ), 'objects' ) as $tax ) {
-		if ( ! in_array( $tax->name, array( 'category', 'post_tag', 'ad_event_cat', 'link_category', 'template_tag', 'template_bundle' ), true ) && 0 !== strpos( $tax->name, 'wp_' ) ) {
+		if ( ! in_array( $tax->name, array( 'category', 'post_tag', 'ad_event_cat', 'ad_event_tag', 'link_category', 'template_tag', 'template_bundle' ), true ) && 0 !== strpos( $tax->name, 'wp_' ) ) {
 			$taxonomies[ $tax->name ] = $tax->labels->name;
 		}
 	}

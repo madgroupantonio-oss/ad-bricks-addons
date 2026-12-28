@@ -30,3 +30,8 @@ test('frase e contrasto', () => {
   assert.equal(textOn('#F6D500'), '#12171A');
   assert.equal(textOn('#C91F1F'), '#FFFFFF');
 });
+
+test('date scelte a mano', () => {
+  assert.deepEqual(slots(rule({ freq: 'list', list: ['2027-03-01', '2027-01-20', '2027-01-20'] })), ['2027-01-09', '2027-01-20', '2027-03-01']);
+  assert.equal(sentence(rule({ freq: 'list', list: ['2027-03-01'] })), '2 date scelte a mano');
+});

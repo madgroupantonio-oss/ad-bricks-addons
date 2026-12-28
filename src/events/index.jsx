@@ -1,4 +1,5 @@
 // Pannello Eventi: elenco, modifica di un evento, prenotazioni.
+import { EventsManager } from './em.jsx';
 import { slots, sentence, nthLabel, dayName, textOn } from './recur.js';
 
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
@@ -20,6 +21,7 @@ function Tabs({ current }) {
     <nav className="ad-tabs" aria-label="Sezioni degli eventi">
       <a href={C.url} aria-current={current === 'list' ? 'page' : undefined}>Eventi</a>
       <a href={link({ vista: 'prenotazioni' })} aria-current={current === 'bookings' ? 'page' : undefined}>Prenotazioni</a>
+      {C.em ? <a href={link({ vista: 'events-manager' })} aria-current={current === 'em' ? 'page' : undefined}>Da Events Manager</a> : null}
       {C.settings ? <a href={C.settings}>Impostazioni</a> : null}
     </nav>
   );
@@ -264,6 +266,19 @@ function Dates({ item, allDay, dirty, onSaved, onError }) {
   );
 }
 
+/** Date di un evento che si ripete senza una regola. */
+function PickDates({ start, list, onChange }) {
+  const [value, setValue] = useState('');
+  const others = list.filter((d) => d !== start);
+  const add = () => { if (value) { onChange([...new Set([...others, value])].sort()); setValue(''); } };
+  return (
+    <div className="ad-ev-field"><label htmlFor="ad-pick">Altre date</label>
+      <div className="ad-ev-inline"><input id="ad-pick" type="date" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} /><button type="button" className="ad-btn" disabled={!value} onClick={add}>Aggiungi</button></div>
+      {others.length ? <ul className="ad-ev-picked">{others.map((d) => <li key={d}>{say(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} <button type="button" className="ad-link" aria-label={'Togli ' + d} onClick={() => onChange(others.filter((x) => x !== d))}>Togli</button></li>)}</ul> : null}
+    </div>
+  );
+}
+
 function CustomFields({ fields, setFields, meta, set, onError }) {
   const [label, setLabel] = useState('');
   const [type, setType] = useState('text');
@@ -311,7 +326,7 @@ function Preview({ item, cat }) {
   );
 }
 
-const ruleOf = (m) => ({ start: m.ad_event_start_date, freq: m.ad_event_freq, days: (m.ad_event_days || '').split(',').map(Number).filter(Boolean), monthMode: m.ad_event_month_mode, ends: m.ad_event_ends, count: m.ad_event_count, until: m.ad_event_until });
+const ruleOf = (m) => ({ start: m.ad_event_start_date, freq: m.ad_event_freq, days: (m.ad_event_days || '').split(',').map(Number).filter(Boolean), monthMode: m.ad_event_month_mode, ends: m.ad_event_ends, count: m.ad_event_count, until: m.ad_event_until, list: (m.ad_event_list || '').split(',').filter(Boolean) });
 
 const DEFAULTS = {
   ad_event_freq: 'none', ad_event_month_mode: 'date', ad_event_ends: 'count', ad_event_count: '12', ad_event_mode: 'person', ad_event_status: 'scheduled', ad_event_reminder: '24', ad_event_close: '0',
@@ -360,7 +375,7 @@ function EventEditor({ id }) {
     setMessage(null);
     try {
       const saved = withDefaults(await api('events' + (item.id ? '/' + item.id : ''), {
-        title: item.title, content: item.content, cats: item.cats, cover: item.cover, status: status || item.status, meta: { ...m, ad_event_gallery: item.gallery.map((g) => g.id).join(',') },
+        title: item.title, content: item.content, cats: item.cats, tags: item.tags || '', cover: item.cover, status: status || item.status, meta: { ...m, ad_event_gallery: item.gallery.map((g) => g.id).join(',') },
       }));
       setItem(saved);
       setDirty(false);
@@ -413,10 +428,11 @@ function EventEditor({ id }) {
                 <Field id="ad_event_end_date" label="Fine">{input('ad_event_end_date', { type: 'date', min: m.ad_event_start_date })}</Field>
                 {m.ad_event_all_day ? null : <Field id="ad_event_end_time" label="Ora di fine (facoltativa)">{input('ad_event_end_time', { type: 'time' })}</Field>}
               </div>
-              <Field id="ad_event_freq" label="Ripetizione">{select('ad_event_freq', [['none', 'Non si ripete'], ['day', 'Ogni giorno'], ['week', 'Ogni settimana'], ['month', 'Ogni mese']])}</Field>
+              <Field id="ad_event_freq" label="Ripetizione">{select('ad_event_freq', [['none', 'Non si ripete'], ['day', 'Ogni giorno'], ['week', 'Ogni settimana'], ['month', 'Ogni mese'], ['list', 'In date scelte da me']])}</Field>
               {m.ad_event_freq === 'week' ? <div className="ad-ev-field"><span className="ad-ev-label">Nei giorni</span><div className="ad-ev-days">{DAYS.map(([letter, name], i) => <button type="button" key={name} aria-label={name} aria-pressed={days.includes(i + 1)} onClick={() => set({ ad_event_days: (days.includes(i + 1) ? days.filter((d) => d !== i + 1) : [...days, i + 1].sort()).join(',') })}>{letter}</button>)}</div></div> : null}
               {m.ad_event_freq === 'month' && m.ad_event_start_date ? <Field id="ad_event_month_mode" label="In quale giorno">{select('ad_event_month_mode', [['date', 'Il giorno ' + +m.ad_event_start_date.slice(8)], ['weekday', 'Il ' + nthLabel(m.ad_event_start_date)]])}</Field> : null}
-              {repeats ? <div className="ad-ev-two"><Field id="ad_event_ends" label="Termina">{select('ad_event_ends', [['count', 'Dopo un numero di date'], ['until', 'In un giorno preciso']])}</Field>{m.ad_event_ends === 'until' ? <Field id="ad_event_until" label="Ultimo giorno">{input('ad_event_until', { type: 'date', min: m.ad_event_start_date })}</Field> : <Field id="ad_event_count" label="Quante date">{input('ad_event_count', { type: 'number', min: 1, max: 366 })}</Field>}</div> : null}
+              {m.ad_event_freq === 'list' ? <PickDates start={m.ad_event_start_date} list={rule.list} onChange={(list) => set({ ad_event_list: list.join(',') })} /> : null}
+              {repeats && m.ad_event_freq !== 'list' ? <div className="ad-ev-two"><Field id="ad_event_ends" label="Termina">{select('ad_event_ends', [['count', 'Dopo un numero di date'], ['until', 'In un giorno preciso']])}</Field>{m.ad_event_ends === 'until' ? <Field id="ad_event_until" label="Ultimo giorno">{input('ad_event_until', { type: 'date', min: m.ad_event_start_date })}</Field> : <Field id="ad_event_count" label="Quante date">{input('ad_event_count', { type: 'number', min: 1, max: 366 })}</Field>}</div> : null}
               {repeats && m.ad_event_start_date ? <div className="ad-ev-summary"><strong>{sentence(rule)}</strong><p>{next.slice(0, 4).map(short).join(' · ')}{next.length > 4 ? ` · e altre ${next.length - 4}` : ''}</p></div> : null}
               {item.dates.length ? <Dates item={item} allDay={!!m.ad_event_all_day} dirty={dirty} onError={error} onSaved={(r) => { setItem(withDefaults(r)); setMessage({ text: 'Data aggiornata.' }); }} /> : null}
             </Section>
@@ -434,6 +450,7 @@ function EventEditor({ id }) {
             <Section title="Dettagli" text="Descrizione, categoria e colore, stato e visibilità nello slider.">
               <div className="ad-ev-field"><label htmlFor="ad-ev-content">Descrizione</label><TextEditor value={item.content} onChange={(content) => { if (content !== item.content) change({ content }); }} /></div>
               <Categories cats={cats} setCats={setCats} value={item.cats} onChange={(v) => change({ cats: v })} onError={error} />
+              <Field id="ad-ev-tags" label="Tag (facoltativi)" help="Separati da una virgola."><input id="ad-ev-tags" type="text" value={item.tags || ''} onChange={(e) => change({ tags: e.target.value })} /></Field>
               <Field id="ad_event_price" label="Prezzo (facoltativo)" help="Solo informativo: qui non si paga.">{input('ad_event_price', { type: 'text' })}</Field>
               <div className="ad-ev-field"><span className="ad-ev-label">Stato</span><Segments label="Stato" value={m.ad_event_status} onChange={(v) => set({ ad_event_status: v })} options={C.statuses} /></div>
               <Switch id="ad_event_featured" checked={!!m.ad_event_featured} onChange={(v) => set({ ad_event_featured: v })}>In evidenza: compare nello slider</Switch>
@@ -465,5 +482,5 @@ function EventEditor({ id }) {
 wp.domReady(() => {
   const root = document.getElementById('ad-events-app'), query = new URLSearchParams(location.search), event = query.get('evento');
   if (!root) return;
-  createRoot(root).render(query.get('vista') === 'prenotazioni' ? <Bookings event={parseInt(event, 10) || 0} /> : event ? <EventEditor id={parseInt(event, 10) || 0} /> : <List />);
+  createRoot(root).render(query.get('vista') === 'events-manager' && C.em ? <EventsManager Tabs={Tabs} Message={Message} api={api} home={C.url} /> : query.get('vista') === 'prenotazioni' ? <Bookings event={parseInt(event, 10) || 0} /> : event ? <EventEditor id={parseInt(event, 10) || 0} /> : <List />);
 });

@@ -154,7 +154,7 @@ function ad_lang_types() {
 }
 
 function ad_lang_taxonomies() {
-	$always = array( 'category', 'post_tag', 'ad_event_cat' );
+	$always = array( 'category', 'post_tag', 'ad_event_cat', 'ad_event_tag' );
 	return (array) apply_filters( 'ad_lang_taxonomies', array_values( array_unique( array_merge( $always, ad_lang_option( 'taxonomies' ) ) ) ) );
 }
 

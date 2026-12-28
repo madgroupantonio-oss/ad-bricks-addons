@@ -42,6 +42,11 @@ function ad_events_register_routes() {
 	$route( '/event-geocode', 'GET', 'ad_events_rest_geocode', $staff );
 	$route( '/event-bookings', 'GET', 'ad_events_rest_bookings', $staff );
 	$route( '/event-bookings/(?P<id>\d+)', 'POST', 'ad_events_rest_save_booking', $staff );
+	$admin = function () {
+		return current_user_can( 'manage_options' );
+	};
+	$route( '/events-em', 'GET', 'ad_events_rest_em', $admin );
+	$route( '/events-em', 'POST', 'ad_events_rest_em', $admin );
 	$route(
 		'/event-fields',
 		'POST',
@@ -50,6 +55,22 @@ function ad_events_register_routes() {
 			return current_user_can( 'manage_options' );
 		}
 	);
+}
+
+/** Passaggio da Events Manager: anteprima, un tratto di importazione, ritorno. */
+function ad_events_rest_em( $request ) {
+	require_once __DIR__ . '/em/run.php';
+	$action = 'POST' === $request->get_method() ? $request['action'] : '';
+	if ( 'run' === $action ) {
+		return ad_em_run();
+	}
+	if ( 'map' === $action ) {
+		return ad_em_find_map();
+	}
+	if ( 'undo' === $action ) {
+		ad_em_undo();
+	}
+	return ad_em_plan();
 }
 
 function ad_events_plain( $text ) {
@@ -148,6 +169,7 @@ function ad_events_rest_item( $id ) {
 		'content' => $post->post_content,
 		'status'  => $post->post_status,
 		'cats'    => is_array( $terms ) ? $terms : array(),
+		'tags'    => ad_events_plain( implode( ', ', (array) wp_get_object_terms( $id, 'ad_event_tag', array( 'fields' => 'names' ) ) ) ),
 		'cover'   => ad_events_rest_image( get_post_thumbnail_id( $id ), 'large' ),
 		'gallery' => array_values( array_filter( array_map( 'ad_events_rest_image', array_filter( explode( ',', $meta['ad_event_gallery'] ) ) ) ) ),
 		'meta'    => $meta,
@@ -206,6 +228,9 @@ function ad_events_rest_save( $request ) {
 	if ( isset( $data['cats'] ) && is_array( $data['cats'] ) ) {
 		wp_set_object_terms( $saved, array_map( 'absint', $data['cats'] ), 'ad_event_cat' );
 	}
+	if ( isset( $data['tags'] ) && is_string( $data['tags'] ) ) {
+		wp_set_object_terms( $saved, array_filter( array_map( 'sanitize_text_field', explode( ',', $data['tags'] ) ) ), 'ad_event_tag' );
+	}
 	if ( array_key_exists( 'cover', $data ) ) {
 		$cover = absint( is_array( $data['cover'] ) ? $data['cover']['id'] ?? 0 : $data['cover'] );
 		if ( $cover ) {
@@ -234,7 +259,7 @@ function ad_events_rest_duplicate( $request ) {
 				/* translators: %s: titolo dell'evento */
 				'title'  => sprintf( __( '%s (copia)', 'ad-bricks-addons' ), $item['title'] ),
 				'status' => 'draft',
-			) + array_intersect_key( $item, array_flip( array( 'content', 'cats', 'cover', 'meta' ) ) )
+			) + array_intersect_key( $item, array_flip( array( 'content', 'cats', 'tags', 'cover', 'meta' ) ) )
 		)
 	);
 	return ad_events_rest_save( $copy );

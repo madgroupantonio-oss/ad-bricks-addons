@@ -16,6 +16,7 @@ require_once __DIR__ . '/view.php';
 require_once __DIR__ . '/single.php';
 require_once __DIR__ . '/booking.php';
 require_once __DIR__ . '/bricks.php';
+require_once __DIR__ . '/em/compat.php';
 if ( is_admin() ) {
 	require_once __DIR__ . '/admin.php';
 }
@@ -29,9 +30,51 @@ add_action(
 
 add_action( 'init', 'ad_events_register_content', 5 );
 
-function ad_events_register_content() {
+/** Prima parte degli indirizzi: eventi, categorie, tag. */
+function ad_events_slugs() {
 	$slug = sanitize_title( ad_addons_get( 'events_slug' ) );
 	$slug = $slug ? $slug : 'eventi';
+	return apply_filters( 'ad_events_slugs', array( $slug, $slug . '-categoria', $slug . '-tag' ) );
+}
+
+function ad_events_register_content() {
+	list( $slug, $cat_slug, $tag_slug ) = ad_events_slugs();
+	// Prima le categorie: il loro indirizzo può stare dentro quello degli eventi.
+	register_taxonomy(
+		'ad_event_cat',
+		'ad_event',
+		array(
+			'labels'            => array(
+				'name'          => __( 'Categorie degli eventi', 'ad-bricks-addons' ),
+				'singular_name' => __( 'Categoria evento', 'ad-bricks-addons' ),
+			),
+			'hierarchical'      => true,
+			'show_in_rest'      => true,
+			'show_admin_column' => true,
+			'rewrite'           => array(
+				'slug'         => $cat_slug,
+				'with_front'   => false,
+				// Come faceva Events Manager: /categorie/madre/figlia/.
+				'hierarchical' => ad_em_moved(),
+			),
+		)
+	);
+	register_taxonomy(
+		'ad_event_tag',
+		'ad_event',
+		array(
+			'labels'            => array(
+				'name'          => __( 'Tag degli eventi', 'ad-bricks-addons' ),
+				'singular_name' => __( 'Tag evento', 'ad-bricks-addons' ),
+			),
+			'show_in_rest'      => true,
+			'show_admin_column' => true,
+			'rewrite'           => array(
+				'slug'       => $tag_slug,
+				'with_front' => false,
+			),
+		)
+	);
 	register_post_type(
 		'ad_event',
 		array(
@@ -53,26 +96,10 @@ function ad_events_register_content() {
 			),
 		)
 	);
-	register_taxonomy(
-		'ad_event_cat',
-		'ad_event',
-		array(
-			'labels'            => array(
-				'name'          => __( 'Categorie degli eventi', 'ad-bricks-addons' ),
-				'singular_name' => __( 'Categoria evento', 'ad-bricks-addons' ),
-			),
-			'hierarchical'      => true,
-			'show_in_rest'      => true,
-			'show_admin_column' => true,
-			'rewrite'           => array(
-				'slug'       => $slug . '-categoria',
-				'with_front' => false,
-			),
-		)
-	);
 	ad_events_install();
-	if ( get_option( 'ad_events_slug' ) !== $slug ) {
-		update_option( 'ad_events_slug', $slug );
+	$slugs = $slug . '|' . $cat_slug . '|' . $tag_slug;
+	if ( get_option( 'ad_events_slug' ) !== $slugs ) {
+		update_option( 'ad_events_slug', $slugs );
 		add_action( 'wp_loaded', 'flush_rewrite_rules' );
 	}
 	if ( ! wp_next_scheduled( 'ad_events_hourly' ) ) {
@@ -96,7 +123,8 @@ function ad_events_meta_fields() {
 		'ad_event_end_date'   => 'date',
 		'ad_event_end_time'   => 'time',
 		'ad_event_all_day'    => 'bool',
-		'ad_event_freq'       => array( 'none', 'day', 'week', 'month' ),
+		'ad_event_freq'       => array( 'none', 'day', 'week', 'month', 'list' ),
+		'ad_event_list'       => 'dates',
 		'ad_event_days'       => 'days',
 		'ad_event_month_mode' => array( 'date', 'weekday' ),
 		'ad_event_ends'       => array( 'count', 'until' ),
@@ -135,6 +163,11 @@ function ad_events_statuses() {
 function ad_events_sanitize( $type, $value ) {
 	if ( is_array( $type ) ) {
 		return in_array( $value, $type, true ) ? $value : $type[0];
+	}
+	if ( 'dates' === $type ) {
+		$list = array_unique( array_filter( array_map( 'trim', is_array( $value ) ? $value : explode( ',', (string) $value ) ), 'ad_events_valid_date' ) );
+		sort( $list );
+		return implode( ',', array_slice( $list, 0, AD_EVENTS_MAX ) );
 	}
 	if ( 'days' === $type || 'ids' === $type ) {
 		$list = array_unique( array_filter( array_map( 'absint', is_array( $value ) ? $value : explode( ',', (string) $value ) ) ) );

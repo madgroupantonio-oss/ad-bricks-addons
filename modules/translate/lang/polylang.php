@@ -118,7 +118,7 @@ function ad_lang_to_polylang() {
 			'browser'       => (bool) $ours['browser'],
 			'media_support' => false,
 			'post_types'    => array_values( array_diff( array_unique( array_merge( $ours['types'], array_filter( array( 'ad_event', 'bricks_template' ), 'post_type_exists' ) ) ), array( 'post', 'page', 'wp_block' ) ) ),
-			'taxonomies'    => array_values( array_diff( array_unique( array_merge( $ours['taxonomies'], array_filter( array( 'ad_event_cat' ), 'taxonomy_exists' ) ) ), array( 'category', 'post_tag' ) ) ),
+			'taxonomies'    => array_values( array_diff( array_unique( array_merge( $ours['taxonomies'], array_filter( array( 'ad_event_cat', 'ad_event_tag' ), 'taxonomy_exists' ) ) ), array( 'category', 'post_tag' ) ) ),
 			'sync'          => array_values( $ours['sync'] ),
 			'nav_menus'     => $all,
 		)

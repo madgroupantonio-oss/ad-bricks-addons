@@ -75,7 +75,10 @@ add_filter(
 add_filter(
 	'pll_get_taxonomies',
 	function ( $types ) {
-		return $types + array( 'ad_event_cat' => 'ad_event_cat' );
+		return $types + array(
+			'ad_event_cat' => 'ad_event_cat',
+			'ad_event_tag' => 'ad_event_tag',
+		);
 	}
 );
 

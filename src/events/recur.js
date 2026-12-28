@@ -4,8 +4,9 @@ const MAX = 366, DAY = 864e5;
 const iso = (d) => d.toISOString().slice(0, 10);
 const weekday = (d) => d.getUTCDay() || 7; // 1 = lunedì
 
-export function slots({ start, freq, days, monthMode, ends, count, until }) {
+export function slots({ start, freq, days, monthMode, ends, count, until, list }) {
   if (!/^\d{4}-\d\d-\d\d$/.test(start || '')) return [];
+  if (freq === 'list') return [...new Set([start, ...(list || [])])].sort().slice(0, MAX);
   if (!freq || freq === 'none' || (ends === 'until' && !until)) return [start];
   const first = new Date(start + 'T00:00:00Z'), out = [];
   const max = ends === 'until' ? MAX : Math.min(MAX, Math.max(1, parseInt(count, 10) || 0));
@@ -47,6 +48,7 @@ export const nthLabel = (date) => {
 // "Ogni sabato, per 12 date"
 export function sentence(rule) {
   if (!rule.freq || rule.freq === 'none') return "L'evento non si ripete";
+  if (rule.freq === 'list') { const n = slots(rule).length; return n === 1 ? 'Una sola data: aggiungi le altre' : `${n} date scelte a mano`; }
   const names = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
   const list = (rule.days && rule.days.length ? rule.days : [weekday(new Date(rule.start + 'T00:00:00Z'))]).map((d) => names[d - 1]);
   const what = rule.freq === 'day' ? 'Ogni giorno'

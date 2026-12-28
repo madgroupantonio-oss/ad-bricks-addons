@@ -1,5 +1,10 @@
 # Registro delle modifiche
 
+## 0.12.0
+- Eventi: passaggio da Events Manager. Importa eventi, ricorrenze, luoghi, categorie con i colori, tag, gallerie, campi personalizzati e prenotazioni, senza toccare gli originali. Prima di cominciare elenca quello che non si può convertire.
+- Eventi: dopo il passaggio gli indirizzi restano quelli di prima, i modelli di Bricks per gli eventi hanno già la loro copia, e cicli e codici più comuni di Events Manager continuano a funzionare.
+- Eventi: ripetizione "In date scelte da me", per le serie senza una regola. Tag degli eventi.
+
 ## 0.11.2
 - Traduzioni: nuova scheda "Header e footer" con tutti i modelli di Bricks, lo stato in ogni lingua e i pulsanti per creare o modificare la traduzione.
 - Traduzioni: un modello tradotto compare solo nella sua lingua. Le condizioni che indicano pagine o categorie valgono da sole anche per le loro traduzioni.

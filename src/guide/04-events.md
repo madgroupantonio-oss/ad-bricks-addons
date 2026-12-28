@@ -5,9 +5,9 @@ Gli eventi si creano dal menu **Eventi > Nuovo evento** e si mostrano nel sito c
 ### Creare un evento
 
 1. Scrivi il titolo e scegli la copertina.
-2. In **Quando** metti data e ora. Se si ripete, scegli ogni giorno, settimana o mese e quando termina.
+2. In **Quando** metti data e ora. Se si ripete, scegli ogni giorno, settimana o mese e quando termina. Se le date non seguono una regola, scegli **In date scelte da me** e aggiungile una per una.
 3. In **Dove** scegli Di persona, Online o Entrambi. Scrivi l'indirizzo e premi **Trova sulla mappa**, poi correggi il segnaposto se serve.
-4. In **Dettagli** scrivi la descrizione e scegli categoria, prezzo e stato. **In evidenza** serve per lo slider.
+4. In **Dettagli** scrivi la descrizione e scegli categoria, tag, prezzo e stato. **In evidenza** serve per lo slider.
 5. Se servono, aggiungi la galleria e accendi **Consenti le prenotazioni**.
 6. Premi **Pubblica**.
 
@@ -63,3 +63,30 @@ Prima di aprire le prenotazioni:
 - Fai una prenotazione di prova con una tua email.
 
 La mappa si carica solo dopo il consenso ai cookie di CookieFirst o quando il visitatore preme il pulsante. Lo scegli in **Consenso per la mappa**.
+
+### Passare da Events Manager
+
+Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Manager**. Funziona anche se l'hai già disattivato, finché non lo elimini con i suoi dati.
+
+1. Fai un backup del sito.
+2. Apri la scheda e leggi **Da sapere**: elenca quello che non si può convertire e le pagine da ricontrollare, con i link.
+3. Premi **Importa tutto**. Gli originali non cambiano e nessuna email parte.
+4. Se degli indirizzi non hanno il segnaposto, premi **Trova gli indirizzi sulla mappa**.
+5. Guarda gli eventi importati. Finché Events Manager è attivo stanno a un indirizzo provvisorio, nascosto ai motori di ricerca.
+6. Disattiva Events Manager. Da quel momento gli eventi hanno gli indirizzi di prima e i vecchi link funzionano ancora.
+
+| Cosa | Come arriva |
+| --- | --- |
+| Titolo, testo, immagine, categorie con il colore, tag, SEO | Uguali |
+| Eventi che si ripetono | Un evento solo con tutte le sue date. Le date con un testo diverso restano eventi a sé |
+| Luoghi | Nome, indirizzo e mappa dentro ogni evento |
+| Campi personalizzati | Campi in più, modificabili nella schermata Eventi |
+| Galleria | Nella galleria dell'evento |
+| Prenotazioni | Con nome, posti e stato. Quelle in attesa hanno una nota |
+| Modello di Bricks per gli eventi | Una copia con le stesse condizioni. L'originale resta |
+
+Se il sito ha del codice scritto apposta che chiama Events Manager, va cambiato prima di disattivarlo: altrimenti il sito può andare in errore. La scheda dice dove si trova.
+
+I codici `[event]`, `[events_list]` e `[events_calendar]` continuano a funzionare, con i loro segnaposto più comuni. Gli altri codici di Events Manager restano vuoti.
+
+Per tornare indietro riattiva Events Manager. **Annulla l'importazione** mette nel cestino gli eventi e i modelli creati.

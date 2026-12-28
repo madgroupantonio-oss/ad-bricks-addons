@@ -72,7 +72,7 @@ CREATE TABLE $bookings (
  * Giorni di inizio di un evento, in ordine. La stessa logica, per l'anteprima
  * mentre si scrive, è in src/events/recur.js: vanno cambiate insieme.
  *
- * @param array $rule start, freq, days (1 = lunedì), month_mode, ends, count, until.
+ * @param array $rule start, freq, days (1 = lunedì), month_mode, ends, count, until, list (date scelte a mano).
  */
 function ad_events_slots( $rule ) {
 	if ( ! ad_events_valid_date( $rule['start'] ) ) {
@@ -80,6 +80,11 @@ function ad_events_slots( $rule ) {
 	}
 	if ( 'none' === $rule['freq'] ) {
 		return array( $rule['start'] );
+	}
+	if ( 'list' === $rule['freq'] ) {
+		$list = array_values( array_unique( array_merge( array( $rule['start'] ), array_filter( $rule['list'] ?? array(), 'ad_events_valid_date' ) ) ) );
+		sort( $list );
+		return array_slice( $list, 0, AD_EVENTS_MAX );
 	}
 	$utc    = new DateTimeZone( 'UTC' );
 	$start  = new DateTimeImmutable( $rule['start'], $utc );
@@ -162,6 +167,7 @@ function ad_events_sync_dates( $post_id ) {
 		'ends'       => ad_event_meta( $post_id, 'ends' ),
 		'count'      => (int) ad_event_meta( $post_id, 'count' ),
 		'until'      => ad_event_meta( $post_id, 'until' ),
+		'list'       => explode( ',', ad_event_meta( $post_id, 'list' ) ),
 	);
 	$slots = ad_events_slots( $rule );
 	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $table WHERE event_id = %d ORDER BY slot", $post_id ) );
