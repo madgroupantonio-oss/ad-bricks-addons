@@ -101,6 +101,10 @@ function ad_em_notes( $plan ) {
 	// Il gemello di una serie è lo stesso contenuto: si nomina una volta.
 	$first = fn( $list ) => array_map( $link, array_slice( array_values( array_column( $list, null, 'post_id' ) ), 0, 20 ) );
 
+	$gaps = $some( fn( $row ) => ad_em_gallery_gap( $row->post_id ) > 0 );
+	if ( $gaps ) {
+		$add( __( 'Nella galleria mancano delle immagini, cancellate dalla libreria. Le altre si importano.', 'ad-bricks-addons' ), $first( $gaps ) );
+	}
 	if ( $plan['skipped']['trash'] ) {
 		/* translators: %d: numero */
 		$add( sprintf( __( 'Nel cestino di Events Manager: %d. Non si importano.', 'ad-bricks-addons' ), $plan['skipped']['trash'] ) );

@@ -60,11 +60,45 @@ class AD_Events_Element_List extends \Bricks\Element {
 				'more'     => __( 'Pulsante "Carica altri"', 'ad-bricks-addons' ),
 				'infinite' => __( 'Scroll infinito', 'ad-bricks-addons' ),
 				'numbers'  => __( 'Pagine numerate', 'ad-bricks-addons' ),
+				'arrows'   => __( 'Pagine numerate con le frecce', 'ad-bricks-addons' ),
 				'month'    => __( 'Mese precedente e successivo', 'ad-bricks-addons' ),
 				'none'     => __( 'Nessuno', 'ad-bricks-addons' ),
 			),
 			'placeholder' => __( 'Pulsante "Carica altri"', 'ad-bricks-addons' ),
 			'required'    => array( 'adEvLayout', '!=', array( 'calendar', 'slider' ) ),
+		);
+		$this->controls['adEvCalendar'] = array(
+			'label'    => __( 'Opzioni del calendario', 'ad-bricks-addons' ),
+			'type'     => 'select',
+			'multiple' => true,
+			'options'  => array(
+				'days'    => __( 'Si può scegliere ogni giorno, anche senza eventi', 'ad-bricks-addons' ),
+				'popup'   => __( 'Un clic sul giorno apre una finestra', 'ad-bricks-addons' ),
+				'images'  => __( 'Eventi del giorno con l\'immagine', 'ad-bricks-addons' ),
+				'today'   => __( 'Pulsante Oggi', 'ad-bricks-addons' ),
+				'picker'  => __( 'Scelta del mese da un menu', 'ad-bricks-addons' ),
+				'outside' => __( 'Giorni dei mesi vicini', 'ad-bricks-addons' ),
+				'letters' => __( 'Giorni della settimana con una lettera', 'ad-bricks-addons' ),
+				'last'    => __( 'Senza eventi in programma apri l\'ultimo mese con eventi', 'ad-bricks-addons' ),
+			),
+			'required' => array( 'adEvLayout', '=', 'calendar' ),
+		);
+		$this->controls['adEvShow'] = array(
+			'label'    => __( 'Opzioni delle schede', 'ad-bricks-addons' ),
+			'type'     => 'select',
+			'multiple' => true,
+			'options'  => array(
+				'address' => __( 'Indirizzo', 'ad-bricks-addons' ),
+				'pin'     => __( 'Segnaposto accanto al luogo', 'ad-bricks-addons' ),
+				'quiet'   => __( 'Niente "Scaduto" sugli eventi passati', 'ad-bricks-addons' ),
+			),
+		);
+		$this->controls['adEvDate'] = array(
+			'label'       => __( 'Formato della data', 'ad-bricks-addons' ),
+			'type'        => 'text',
+			'placeholder' => 'j F Y',
+			'inline'      => true,
+			'description' => __( 'Per esempio "j F" per 7 novembre, "d.m.Y" per 07.11.2027.', 'ad-bricks-addons' ),
 		);
 		$this->controls['adEvButton'] = array(
 			'label'       => __( 'Testo del pulsante', 'ad-bricks-addons' ),
@@ -90,7 +124,16 @@ class AD_Events_Element_List extends \Bricks\Element {
 				),
 			);
 		};
-		$grid = array( 'adEvLayout', '!=', array( 'calendar', 'list', 'slider' ) );
+		$font = function ( $selector ) {
+			return array(
+				array(
+					'property' => 'font',
+					'selector' => $selector,
+				),
+			);
+		};
+		$page = array( 'adEvPaging', '=', array( 'numbers', 'arrows' ) );
+		$grid = array( 'adEvLayout', '!=', array( 'calendar', 'list', 'slider', 'rows', 'mini' ) );
 		$css  = array(
 			'adEvCols'        => array(
 				'label'       => __( 'Colonne', 'ad-bricks-addons' ),
@@ -137,7 +180,7 @@ class AD_Events_Element_List extends \Bricks\Element {
 				'type'        => 'text',
 				'placeholder' => '3/2',
 				'css'         => $var( '--ad-ev-ratio' ),
-				'required'    => array( 'adEvLayout', '!=', array( 'calendar', 'list', 'slider', 'color' ) ),
+				'required'    => array( 'adEvLayout', '!=', array( 'calendar', 'list', 'slider', 'color', 'rows', 'mini' ) ),
 			),
 			'adEvBg'          => array(
 				'label' => __( 'Sfondo della scheda', 'ad-bricks-addons' ),
@@ -175,9 +218,123 @@ class AD_Events_Element_List extends \Bricks\Element {
 				'css'   => array(
 					array(
 						'property' => 'font',
-						'selector' => '.ad-ev-meta',
+						'selector' => ':is(.ad-ev-meta,.ad-ev-address,.is-color .ad-ev-date,.is-color .ad-ev-place)',
 					),
 				),
+			),
+			'adEvWeekFont'    => array(
+				'label'    => __( 'Giorno della settimana', 'ad-bricks-addons' ),
+				'type'     => 'typography',
+				'css'      => $font( '.ad-ev-weekday' ),
+				'required' => array( 'adEvLayout', '=', 'color' ),
+			),
+			'adEvDayFont'     => array(
+				'label'    => __( 'Numero del giorno', 'ad-bricks-addons' ),
+				'type'     => 'typography',
+				'css'      => $font( '.ad-ev-day b' ),
+				'required' => array( 'adEvLayout', '!=', array( 'color', 'slider', 'mini' ) ),
+			),
+			'adEvPad'         => array(
+				'label'       => __( 'Margine interno della scheda', 'ad-bricks-addons' ),
+				'type'        => 'number',
+				'units'       => true,
+				'placeholder' => '28px',
+				'css'         => $var( '--ad-ev-pad' ),
+				'required'    => array( 'adEvLayout', '=', 'color' ),
+			),
+			'adEvSplit'       => array(
+				'label'       => __( 'Larghezza del calendario', 'ad-bricks-addons' ),
+				'type'        => 'number',
+				'units'       => true,
+				'placeholder' => '46%',
+				'css'         => $var( '--ad-ev-split' ),
+				'required'    => array( 'adEvLayout', '=', 'calendar' ),
+				'description' => __( 'Gli eventi del giorno occupano il resto. Sul telefono vanno sotto.', 'ad-bricks-addons' ),
+			),
+			'adEvDayBg'       => array(
+				'label'    => __( 'Sfondo del giorno scelto', 'ad-bricks-addons' ),
+				'type'     => 'color',
+				'css'      => $var( '--ad-ev-day-bg' ),
+				'required' => array( 'adEvLayout', '=', 'calendar' ),
+			),
+			'adEvDayColor'    => array(
+				'label'    => __( 'Numero del giorno scelto', 'ad-bricks-addons' ),
+				'type'     => 'color',
+				'css'      => $var( '--ad-ev-day-color' ),
+				'required' => array( 'adEvLayout', '=', 'calendar' ),
+			),
+			'adEvWeekGap'     => array(
+				'label'       => __( 'Spazio sotto il giorno della settimana', 'ad-bricks-addons' ),
+				'type'        => 'number',
+				'units'       => true,
+				'placeholder' => 0,
+				'css'         => $var( '--ad-ev-week-gap' ),
+				'required'    => array( 'adEvLayout', '=', 'color' ),
+			),
+			'adEvButtonFont'  => array(
+				'label' => __( 'Scritta del pulsante', 'ad-bricks-addons' ),
+				'type'  => 'typography',
+				'css'   => $font( '.ad-ev-button' ),
+			),
+			'adEvButtonLine'  => array(
+				'label' => __( 'Bordo del pulsante', 'ad-bricks-addons' ),
+				'type'  => 'border',
+				'css'   => array(
+					array(
+						'property' => 'border',
+						'selector' => '.ad-ev-button',
+					),
+				),
+			),
+			'adEvButtonShade' => array(
+				'label' => __( 'Ombra del pulsante', 'ad-bricks-addons' ),
+				'type'  => 'box-shadow',
+				'css'   => array(
+					array(
+						'property' => 'box-shadow',
+						'selector' => '.ad-ev-button',
+					),
+				),
+			),
+			'adEvPageFont'    => array(
+				'label'    => __( 'Numeri di pagina', 'ad-bricks-addons' ),
+				'type'     => 'typography',
+				'css'      => $font( '.ad-events-pages a' ),
+				'required' => $page,
+			),
+			'adEvPageSize'    => array(
+				'label'       => __( 'Grandezza dei numeri di pagina', 'ad-bricks-addons' ),
+				'type'        => 'number',
+				'units'       => true,
+				'placeholder' => '44px',
+				'css'         => $var( '--ad-ev-page' ),
+				'required'    => $page,
+			),
+			'adEvPageRadius'  => array(
+				'label'       => __( 'Angoli dei numeri di pagina', 'ad-bricks-addons' ),
+				'type'        => 'number',
+				'units'       => true,
+				'placeholder' => '8px',
+				'css'         => $var( '--ad-ev-page-radius' ),
+				'required'    => $page,
+			),
+			'adEvPageLine'    => array(
+				'label'    => __( 'Bordo dei numeri di pagina', 'ad-bricks-addons' ),
+				'type'     => 'color',
+				'css'      => $var( '--ad-ev-page-line' ),
+				'required' => $page,
+			),
+			'adEvPageBg'      => array(
+				'label'    => __( 'Sfondo della pagina attuale', 'ad-bricks-addons' ),
+				'type'     => 'color',
+				'css'      => $var( '--ad-ev-page-bg' ),
+				'required' => $page,
+			),
+			'adEvPageColor'   => array(
+				'label'    => __( 'Numero della pagina attuale', 'ad-bricks-addons' ),
+				'type'     => 'color',
+				'css'      => $var( '--ad-ev-page-color' ),
+				'required' => $page,
 			),
 		);
 		foreach ( $css as $key => $control ) {
@@ -192,7 +349,10 @@ class AD_Events_Element_List extends \Bricks\Element {
 			'layout'  => $s['adEvLayout'] ?? 'grid',
 			'paging'  => $s['adEvPaging'] ?? 'more',
 			'filters' => (array) ( $s['adEvFilters'] ?? array() ),
-			'button'  => $s['adEvButton'] ?? '',
+			'button'   => $s['adEvButton'] ?? '',
+			'calendar' => array_filter( (array) ( $s['adEvCalendar'] ?? array() ) ),
+			'show'     => array_filter( (array) ( $s['adEvShow'] ?? array() ) ),
+			'date'     => (string) ( $s['adEvDate'] ?? '' ),
 		);
 		if ( ! empty( $s['adEvEmpty'] ) ) {
 			$view['empty'] = $s['adEvEmpty'];

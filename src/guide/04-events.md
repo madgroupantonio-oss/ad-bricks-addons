@@ -44,12 +44,32 @@ Con altri temi incolla un codice nella pagina:
 | Griglia con immagine a tutta scheda | `cover` |
 | Griglia a tinta unita | `color` |
 | Slider | `slider` |
+| Righe con la data colorata | `rows` |
+| Elenco piccolo con immagine | `mini` |
 
 Per mostrare nello slider solo gli eventi scelti, usa **Solo in evidenza** in Bricks o `featured="1"` nel codice.
 
 Nella stessa pagina puoi mettere più elenchi, per esempio uno con gli eventi in programma e uno con i passati della stessa categoria. Ognuno ha i suoi filtri e le sue pagine. In Bricks aggiungi due volte **SupermegaYeah Eventi** e in **Quali eventi** scegli **Passati** nel secondo.
 
+Con il layout **Calendario** gli eventi del giorno scelto compaiono accanto, sul telefono sotto. In **Opzioni del calendario** puoi:
+
+- rendere cliccabile ogni giorno, anche quelli senza eventi;
+- mostrare l'immagine negli eventi del giorno;
+- aggiungere il pulsante **Oggi** e il menu per scegliere il mese;
+- aprire l'ultimo mese con eventi quando non c'è nulla in programma;
+- aprire gli eventi del giorno in una finestra, invece che accanto.
+
+In **Opzioni delle schede** aggiungi l'indirizzo e il segnaposto, oppure togli la scritta "Scaduto". **Formato della data** cambia come è scritta la data: `d.m.Y` diventa 07.11.2027.
+
+Nei codici le stesse scelte sono `calendar="days,images,today,picker,outside,letters,last,popup"`, `show="address,pin,quiet"` e `date="d.m.Y"`.
+
 La pagina di ogni evento è già pronta: sotto il testo compaiono data, luogo, prenotazione, galleria e mappa. Se in Bricks crei un modello per gli eventi, comanda il modello.
+
+Nel modello aggiungi **SupermegaYeah Scheda evento**. La galleria può essere una griglia o scorrere con le frecce, anche da sola. Un clic ingrandisce l'immagine.
+
+La mappa usa OpenStreetMap e il segnaposto dell'evento. Se molti eventi non hanno il segnaposto, in **Impostazioni > Mappa** scegli **Google Maps**, che cerca l'indirizzo da sola.
+
+Se costruisci due cicli con **Query eventi** nella stessa pagina, il numero di pagina muove solo il ciclo scelto nell'elemento Paginazione di Bricks.
 
 ### Prenotazioni ed email
 
@@ -92,7 +112,7 @@ Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Man
 | Eventi che si ripetono | Un evento solo con tutte le sue date. Le date con un testo diverso restano eventi a sé |
 | Luoghi | Nome, indirizzo e mappa dentro ogni evento |
 | Campi personalizzati | Campi in più, modificabili nella schermata Eventi |
-| Galleria | Nella galleria dell'evento |
+| Galleria | Nella galleria dell'evento. Se manca un'immagine le altre arrivano, e **Da sapere** dice dove |
 | Prenotazioni | Con nome, posti e stato. Quelle in attesa hanno una nota |
 | Modello di Bricks per gli eventi | Una copia con le stesse condizioni. L'originale resta |
 

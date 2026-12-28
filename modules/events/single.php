@@ -15,8 +15,9 @@ function ad_event_ical_url( $date_id ) {
  * Parti della pagina di un evento.
  *
  * @param array $parts info, links, dates, booking, gallery, map.
+ * @param array $look  gallery: grid o slider. seconds: secondi tra un'immagine e l'altra, 0 = ferma.
  */
-function ad_event_render( $o, $parts = array( 'info', 'links', 'dates', 'booking', 'gallery', 'map' ) ) {
+function ad_event_render( $o, $parts = array( 'info', 'links', 'dates', 'booking', 'gallery', 'map' ), $look = array() ) {
 	if ( ! $o ) {
 		return '';
 	}
@@ -37,7 +38,7 @@ function ad_event_render( $o, $parts = array( 'info', 'links', 'dates', 'booking
 				$html .= ad_event_render_booking( $o );
 				break;
 			case 'gallery':
-				$html .= ad_event_render_gallery( $o );
+				$html .= ad_event_render_gallery( $o, $look );
 				break;
 			case 'map':
 				$html .= ad_event_render_map( $o );
@@ -90,22 +91,56 @@ function ad_event_render_dates( $o ) {
 	return $html . '</ul></div>';
 }
 
-function ad_event_render_gallery( $o ) {
-	$html = '';
+function ad_event_render_gallery( $o, $look = array() ) {
+	$html  = '';
+	$count = 0;
 	foreach ( $o['gallery'] as $id ) {
 		$image = wp_get_attachment_image( $id, 'medium_large' );
-		$html .= $image ? '<li><a href="' . esc_url( wp_get_attachment_image_url( $id, 'full' ) ) . '">' . $image . '</a></li>' : '';
+		if ( $image ) {
+			++$count;
+			$html .= '<li><a href="' . esc_url( wp_get_attachment_image_url( $id, 'full' ) ) . '">' . $image . '</a></li>';
+		}
 	}
-	return $html ? '<ul class="ad-event-gallery" role="list">' . $html . '</ul>' : '';
-}
-
-/** Riquadro della mappa: OpenStreetMap si carica solo dopo il consenso o un clic. */
-function ad_event_render_map( $o ) {
-	if ( '' === $o['lat'] || '' === $o['lng'] ) {
+	if ( ! $html ) {
 		return '';
 	}
+	// Le parole per l'ingrandimento, che events.js costruisce al primo clic.
+	$words = array(
+		'close' => __( 'Chiudi', 'ad-bricks-addons' ),
+		'prev'  => __( 'Immagine precedente', 'ad-bricks-addons' ),
+		'next'  => __( 'Immagine successiva', 'ad-bricks-addons' ),
+		'title' => __( 'Galleria', 'ad-bricks-addons' ),
+	);
+	$slide = 'slider' === ( $look['gallery'] ?? '' );
+	$html  = '<ul class="ad-event-gallery" role="list" data-ev-zoom="' . esc_attr( (string) wp_json_encode( $words ) ) . '"' . ( $slide ? ' tabindex="0"' : '' ) . '>' . $html . '</ul>';
+	if ( ! $slide ) {
+		return $html;
+	}
+	$seconds = $count > 1 ? max( 0, min( 60, (float) ( $look['seconds'] ?? 0 ) ) ) : 0;
+	$button  = fn( $attr, $icon, $label ) => '<button type="button" ' . $attr . ' aria-label="' . esc_attr( $label ) . '">' . ad_events_icon( $icon ) . '</button>';
+	return '<div class="ad-event-slider" role="group" aria-label="' . esc_attr( $words['title'] ) . '"' . ( $seconds ? ' data-seconds="' . $seconds . '"' : '' ) . '>' . $html . ( $count > 1 ? '<div class="ad-event-arrows">' . $button( 'data-ev-slide="-1"', 'left', $words['prev'] ) . ( $seconds ? $button( 'data-ev-pause aria-pressed="false" hidden', 'pause', __( 'Ferma lo scorrimento', 'ad-bricks-addons' ) ) : '' ) . $button( 'data-ev-slide="1"', 'right', $words['next'] ) . '</div>' : '' ) . '</div>';
+}
+
+/** Riquadro della mappa: si carica solo dopo il consenso o un clic. */
+function ad_event_render_map( $o ) {
 	$address = implode( ', ', array_filter( array( $o['place'], $o['address'] ) ) );
-	return '<div class="ad-event-map" data-lat="' . esc_attr( $o['lat'] ) . '" data-lng="' . esc_attr( $o['lng'] ) . '" data-label="' . esc_attr( $address ) . '" role="region" aria-label="' . esc_attr__( 'Mappa', 'ad-bricks-addons' ) . '"><strong>' . esc_html( $address ) . '</strong><button type="button" data-ev-map>' . esc_html__( 'Mostra la mappa', 'ad-bricks-addons' ) . '</button><small>' . esc_html__( 'La mappa arriva da OpenStreetMap, che riceve il tuo indirizzo IP.', 'ad-bricks-addons' ) . '</small></div>';
+	$point   = '' !== $o['lat'] && '' !== $o['lng'];
+	if ( 'google' === ad_addons_get( 'events_map_type' ) ) {
+		// Google cerca l'indirizzo da solo: il segnaposto non serve.
+		if ( 'online' === $o['mode'] || ( ! $o['address'] && ! $point && ! $o['place'] ) ) {
+			return '';
+		}
+		$find = $o['address'] || ! $point ? $address : $o['lat'] . ',' . $o['lng'];
+		$data = 'data-src="' . esc_url( 'https://www.google.com/maps?q=' . rawurlencode( $find ) . '&z=15&output=embed' ) . '"';
+		$note = __( 'La mappa arriva da Google, che riceve il tuo indirizzo IP.', 'ad-bricks-addons' );
+	} else {
+		if ( ! $point ) {
+			return '';
+		}
+		$data = 'data-lat="' . esc_attr( $o['lat'] ) . '" data-lng="' . esc_attr( $o['lng'] ) . '"';
+		$note = __( 'La mappa arriva da OpenStreetMap, che riceve il tuo indirizzo IP.', 'ad-bricks-addons' );
+	}
+	return '<div class="ad-event-map" ' . $data . ' data-label="' . esc_attr( $address ) . '" role="region" aria-label="' . esc_attr__( 'Mappa', 'ad-bricks-addons' ) . '"><strong>' . esc_html( $address ) . '</strong><button type="button" data-ev-map>' . esc_html__( 'Mostra la mappa', 'ad-bricks-addons' ) . '</button><small>' . esc_html( $note ) . '</small></div>';
 }
 
 /** Senza un modello di Bricks la pagina dell'evento è comunque completa. */
@@ -134,13 +169,15 @@ add_shortcode(
 	function ( $atts ) {
 		$atts  = shortcode_atts(
 			array(
-				'id'    => 0,
-				'parts' => 'info,links,dates,booking,gallery,map',
+				'id'      => 0,
+				'parts'   => 'info,links,dates,booking,gallery,map',
+				'gallery' => 'grid',
+				'seconds' => 0,
 			),
 			(array) $atts,
 			'ad_event'
 		);
-		return ad_event_render( ad_event_current( (int) $atts['id'] ), array_map( 'trim', explode( ',', $atts['parts'] ) ) );
+		return ad_event_render( ad_event_current( (int) $atts['id'] ), array_map( 'trim', explode( ',', $atts['parts'] ) ), $atts );
 	}
 );
 

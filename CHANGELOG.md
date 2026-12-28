@@ -1,5 +1,14 @@
 # Registro delle modifiche
 
+## 0.15.0
+- Eventi: due layout nuovi, "Righe con la data colorata" ed "Elenco piccolo con immagine".
+- Eventi: il calendario può avere giorni sempre cliccabili, immagini negli eventi del giorno, pulsante Oggi, scelta del mese, giorni dei mesi vicini, finestra al clic, apertura sull'ultimo mese con eventi.
+- Eventi: indirizzo, segnaposto e formato della data nelle schede; pagine numerate con le frecce; più controlli di stile.
+- Eventi: gli elenchi dei passati partono dal più recente. Più elenchi nella stessa pagina non si azzerano a vicenda, e due cicli di Bricks non si muovono insieme.
+- Eventi: galleria con ingrandimento, anche a scorrimento. Mappa di Google come alternativa, che cerca l'indirizzo da sola.
+- Eventi: in francese gli orari si leggono 20h00.
+- Passaggio da Events Manager: se nella galleria manca un'immagine, le altre si importano.
+
 ## 0.14.0
 - Scala progressiva: può applicarsi solo con un certo ingrandimento dello schermo, per esempio il 125% di Windows.
 - Scala progressiva: opzioni per tenere i testi alla loro dimensione e i titoli sulle stesse righe del progetto. Spente all'inizio: i siti esistenti non cambiano.

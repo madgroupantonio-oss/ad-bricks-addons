@@ -13,12 +13,16 @@ function ad_events_format( $mysql, $format ) {
 	return wp_date( ad_events_lang_format( $date, $format ), $date->getTimestamp() );
 }
 
+/** "20:00" oppure, in francese, "20h00". */
+function ad_events_hour( $time ) {
+	return 'fr' === ad_events_lang() ? str_replace( ':', 'h', $time ) : $time;
+}
+
 /** "9 gennaio 2027", "7 – 9 febbraio 2027", "30 gennaio – 2 febbraio 2027". */
 function ad_events_range( $start, $end, $short = false ) {
 	$month = $short ? 'M' : 'F';
 	$year  = $short && substr( $start, 0, 4 ) === wp_date( 'Y' ) && substr( $end, 0, 4 ) === wp_date( 'Y' ) ? '' : ' Y';
-	// Una serata che finisce dopo mezzanotte resta un evento di un giorno.
-	$last = substr( $end, 11, 5 ) <= '06:00' ? gmdate( 'Y-m-d', strtotime( substr( $end, 0, 10 ) . ' UTC' ) - DAY_IN_SECONDS ) : substr( $end, 0, 10 );
+	$last  = ad_events_last_day( $start, $end );
 	if ( $last <= substr( $start, 0, 10 ) ) {
 		return ad_events_format( $start, "j $month$year" );
 	}
@@ -87,7 +91,7 @@ function ad_event_data( $row, $booked = null ) {
 		'range_short'  => ad_events_range( $row->start_at, $row->end_at, true ),
 		'weekday'      => ad_events_format( $row->start_at, 'l' ),
 		/* translators: 1: ora di inizio, 2: ora di fine */
-		'time'         => $from ? ( $to ? sprintf( __( '%1$s – %2$s', 'ad-bricks-addons' ), $from, $to ) : $from ) : __( 'Tutto il giorno', 'ad-bricks-addons' ),
+		'time'         => $from ? ( $to ? sprintf( __( '%1$s – %2$s', 'ad-bricks-addons' ), ad_events_hour( $from ), ad_events_hour( $to ) ) : ad_events_hour( $from ) ) : __( 'Tutto il giorno', 'ad-bricks-addons' ),
 		'has_time'     => (bool) $from,
 		'mode'         => $mode,
 		'place'        => $place,

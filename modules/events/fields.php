@@ -43,6 +43,18 @@ return array(
 		'desc'    => __( 'Vale per etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli restano in italiano. Se il sito ha più lingue, ogni pagina usa la sua.', 'ad-bricks-addons' ),
 	),
 	array(
+		'key'     => 'events_map_type',
+		'label'   => __( 'Mappa', 'ad-bricks-addons' ),
+		'type'    => 'select',
+		'default' => 'osm',
+		'options' => array(
+			'osm'    => __( 'OpenStreetMap, con il segnaposto dell\'evento', 'ad-bricks-addons' ),
+			'google' => __( 'Google Maps, cerca da sola l\'indirizzo', 'ad-bricks-addons' ),
+		),
+		'section' => $map,
+		'desc'    => __( 'Con Google la mappa compare anche negli eventi senza segnaposto. Controlla che la tua informativa sui cookie la nomini.', 'ad-bricks-addons' ),
+	),
+	array(
 		'key'     => 'events_map_consent',
 		'label'   => __( 'Consenso per la mappa', 'ad-bricks-addons' ),
 		'type'    => 'select',
@@ -54,7 +66,7 @@ return array(
 			'click'       => __( 'Solo quando il visitatore preme il pulsante', 'ad-bricks-addons' ),
 		),
 		'section' => $map,
-		'desc'    => __( 'Senza consenso si vede un riquadro con l\'indirizzo e un pulsante per caricare la mappa di OpenStreetMap.', 'ad-bricks-addons' ),
+		'desc'    => __( 'Senza consenso si vede un riquadro con l\'indirizzo e un pulsante per caricare la mappa.', 'ad-bricks-addons' ),
 	),
 	array(
 		'key'     => 'events_max_seats',

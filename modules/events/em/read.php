@@ -291,8 +291,21 @@ function ad_em_gallery( $value ) {
 		$one   = is_string( $one ) && preg_match( '#^https?://#', $one ) ? attachment_url_to_postid( $one ) : $one;
 		$ids[] = is_numeric( $one ) ? (int) $one : 0;
 	}
-	$images = array_filter( $ids, fn( $id ) => $id && wp_attachment_is_image( $id ) );
-	return $ids && count( $images ) === count( $ids ) ? $images : array();
+	// Un'immagine cancellata non fa perdere le altre: ad_em_notes dice in quali eventi manca.
+	$images               = array_values( array_filter( $ids, fn( $id ) => $id && wp_attachment_is_image( $id ) ) );
+	$GLOBALS['ad_em_gap'] = count( $ids ) - count( $images );
+	return $images;
+}
+
+/** Immagini della galleria di un contenuto che non esistono più. */
+function ad_em_gallery_gap( $post_id ) {
+	$gap = 0;
+	foreach ( get_post_meta( $post_id ) as $key => $values ) {
+		if ( '_' !== $key[0] && ad_em_is_gallery( $key, $values[0] ) ) {
+			$gap += $GLOBALS['ad_em_gap'];
+		}
+	}
+	return $gap;
 }
 
 function ad_em_is_gallery( $key, $value ) {

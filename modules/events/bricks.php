@@ -156,8 +156,48 @@ foreach ( array( 'section', 'container', 'block', 'div', 'accordion', 'slider', 
 }
 unset( $ad_events_name );
 
+/**
+ * Il numero nell'indirizzo (/page/2/) riguarda solo i cicli con una paginazione:
+ * con due cicli nella stessa pagina, l'altro resta fermo. Nelle chiamate in
+ * sottofondo Bricks chiede la pagina di un ciclo preciso.
+ */
+function ad_events_bricks_is_paged( $element_id ) {
+	if ( defined( 'REST_REQUEST' ) || wp_doing_ajax() ) {
+		return true;
+	}
+	$sources = array();
+	if ( class_exists( '\Bricks\Frontend' ) && isset( \Bricks\Frontend::$elements ) ) {
+		$sources[] = (array) \Bricks\Frontend::$elements;
+	}
+	if ( class_exists( '\Bricks\Database' ) && isset( \Bricks\Database::$page_data ) ) {
+		foreach ( (array) \Bricks\Database::$page_data as $area ) {
+			$sources[] = is_array( $area ) ? $area : array();
+		}
+	}
+	$paged = array();
+	foreach ( $sources as $elements ) {
+		foreach ( $elements as $element ) {
+			if ( ! is_array( $element ) ) {
+				continue;
+			}
+			if ( 'pagination' === ( $element['name'] ?? '' ) ) {
+				$paged[] = (string) ( $element['settings']['queryId'] ?? '' );
+			}
+			// Con lo scroll infinito il ciclo si pagina da solo.
+			if ( ( $element['id'] ?? '' ) === $element_id && ! empty( $element['settings']['query']['infinite_scroll'] ) ) {
+				return true;
+			}
+		}
+	}
+	// Una paginazione senza ciclo scelto, o nessuna trovata: non si può distinguere.
+	return ! $paged || in_array( '', $paged, true ) || in_array( 'main', $paged, true ) || in_array( $element_id, $paged, true );
+}
+
 /** Pagina attuale di una query, dal numero di pagina di Bricks o di WordPress. */
 function ad_events_bricks_page( $query ) {
+	if ( ! ad_events_bricks_is_paged( (string) $query->element_id ) ) {
+		return 1;
+	}
 	$page = 0;
 	if ( isset( $query->query_vars['paged'] ) ) {
 		$page = (int) $query->query_vars['paged'];
@@ -183,6 +223,11 @@ add_filter(
 		$args         = ad_events_bricks_args( (array) $query->settings );
 		$args['page'] = ad_events_bricks_page( $query );
 		$found        = ad_events_query( $args );
+		// Due cicli con la paginazione leggono lo stesso numero: chi ha meno pagine mostra la sua ultima.
+		if ( ! $found['items'] && $found['pages'] && $args['page'] > $found['pages'] && ! defined( 'REST_REQUEST' ) && ! wp_doing_ajax() ) {
+			$args['page'] = $found['pages'];
+			$found        = ad_events_query( $args );
+		}
 		ad_events_bricks_result( $query->element_id, $found );
 		return $found['items'];
 	},

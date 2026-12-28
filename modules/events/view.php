@@ -47,6 +47,8 @@ function ad_events_layouts() {
 		'cover'    => __( 'Griglia con immagine a tutta scheda', 'ad-bricks-addons' ),
 		'color'    => __( 'Griglia a tinta unita', 'ad-bricks-addons' ),
 		'slider'   => __( 'Slider', 'ad-bricks-addons' ),
+		'rows'     => __( 'Righe con la data colorata', 'ad-bricks-addons' ),
+		'mini'     => __( 'Elenco piccolo con immagine', 'ad-bricks-addons' ),
 	);
 }
 
@@ -68,6 +70,12 @@ function ad_events_view_defaults() {
 		'filters'  => array(),
 		'button'   => '',
 		'image'    => 'large',
+		// Formato delle date nelle schede, come "d.m.Y". Vuoto = per esteso.
+		'date'     => '',
+		// Nelle schede: address, pin, quiet (niente "Scaduto").
+		'show'     => array(),
+		// Nel calendario: days, popup, images, today, picker, outside, letters, last.
+		'calendar' => array(),
 		'empty'    => '',
 	);
 }
@@ -77,7 +85,7 @@ add_shortcode(
 	function ( $atts ) {
 		static $n = 0;
 		$atts = shortcode_atts( ad_events_view_defaults(), (array) $atts, 'ad_events' );
-		foreach ( array( 'cats', 'status', 'filters' ) as $key ) {
+		foreach ( array( 'cats', 'status', 'filters', 'show', 'calendar' ) as $key ) {
 			$atts[ $key ] = is_array( $atts[ $key ] ) ? $atts[ $key ] : array_filter( array_map( 'trim', explode( ',', $atts[ $key ] ) ) );
 		}
 		$atts['id'] = $atts['id'] ? $atts['id'] : 's' . ( ++$n );
@@ -169,7 +177,7 @@ function ad_events_render_view( $settings ) {
 	}
 	$month = '';
 	if ( $by_month ) {
-		$month            = $state['month'] ? $state['month'] : ( preg_match( '/^\d{4}-\d\d$/', $s['month'] ) ? $s['month'] : ad_events_first_month( $args ) );
+		$month            = $state['month'] ? $state['month'] : ( preg_match( '/^\d{4}-\d\d$/', $s['month'] ) ? $s['month'] : ad_events_first_month( $args, in_array( 'last', (array) $s['calendar'], true ) ) );
 		$args['scope']    = 'month';
 		$past             = false;
 		$args['month']    = $month;
@@ -180,17 +188,18 @@ function ad_events_render_view( $settings ) {
 	$items  = ad_events_data_list( $result['items'] );
 
 	// In un elenco di soli passati "Scaduto" su ogni scheda non dice nulla.
-	if ( $past ) {
-		$items = array_map( fn( $o ) => array( 'badge' => '' ) + $o, $items );
+	$quiet = $past || in_array( 'quiet', (array) $s['show'], true );
+	if ( $quiet ) {
+		$items = array_map( fn( $o ) => $o['expired'] ? array( 'badge' => '' ) + $o : $o, $items );
 	}
 	if ( '' === (string) $s['empty'] ) {
 		$s['empty'] = $past ? __( 'Non ci sono eventi passati.', 'ad-bricks-addons' ) : __( 'Non ci sono eventi in programma.', 'ad-bricks-addons' );
 	}
 
-	$html = '<section class="ad-events is-' . esc_attr( $s['layout'] ) . ( $past ? ' is-past' : '' ) . '" id="ad-events-' . esc_attr( $id ) . '" data-paging="' . esc_attr( $s['paging'] ) . '" aria-label="' . esc_attr__( 'Eventi', 'ad-bricks-addons' ) . '">';
+	$html = '<section class="ad-events is-' . esc_attr( $s['layout'] ) . ( $quiet ? ' is-quiet' : '' ) . ( $calendar && in_array( 'popup', (array) $s['calendar'], true ) ? ' is-popup' : '' ) . '" id="ad-events-' . esc_attr( $id ) . '" data-paging="' . esc_attr( $s['paging'] ) . '" aria-label="' . esc_attr__( 'Eventi', 'ad-bricks-addons' ) . '">';
 	$html .= ad_events_render_filters( $s, $id, $state );
 	if ( $by_month ) {
-		$html .= ad_events_render_month_nav( $id, $state, $month );
+		$html .= ad_events_render_month_nav( $id, $state, $month, (array) $s['calendar'] );
 	}
 	if ( $calendar ) {
 		$html .= ad_events_render_calendar( $items, $month, $s );
@@ -218,8 +227,8 @@ function ad_events_render_view( $settings ) {
 	return $html . '</section>';
 }
 
-/** Il mese in corso, o il primo con un evento se questo è vuoto. */
-function ad_events_first_month( $args ) {
+/** Il mese in corso, o il primo con un evento se questo è vuoto. Senza eventi in programma può aprirsi l'ultimo passato. */
+function ad_events_first_month( $args, $last = false ) {
 	$next = ad_events_query(
 		array(
 			'scope'    => 'future',
@@ -230,13 +239,43 @@ function ad_events_first_month( $args ) {
 		) + $args
 	);
 	$now  = current_time( 'Y-m' );
+	if ( ! $next['items'] && $last ) {
+		$past = ad_events_query(
+			array(
+				'scope'    => 'past',
+				'per_page' => 1,
+				'page'     => 1,
+				'unique'   => false,
+				'order'    => 'DESC',
+			) + $args
+		);
+		return $past['items'] ? substr( $past['items'][0]->start_at, 0, 7 ) : $now;
+	}
 	return $next['items'] ? max( $now, substr( $next['items'][0]->start_at, 0, 7 ) ) : $now;
+}
+
+/** Mesi che si possono aprire: due anni attorno a oggi, di più se ci sono eventi. */
+function ad_events_span() {
+	global $wpdb;
+	static $span = null;
+	if ( null === $span ) {
+		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT MIN(d.start_at) a, MAX(d.start_at) b FROM ' . ad_events_table() . " d INNER JOIN {$wpdb->posts} p ON p.ID = d.event_id WHERE p.post_status = 'publish' AND d.status <> %s", AD_EVENTS_REMOVED ) );
+		$year = (int) current_time( 'Y' );
+		$span = array(
+			min( ( $year - 2 ) . '-01', $row && $row->a ? substr( $row->a, 0, 7 ) : '9999' ),
+			max( ( $year + 2 ) . '-12', $row && $row->b ? substr( $row->b, 0, 7 ) : '' ),
+		);
+	}
+	return $span;
 }
 
 function ad_events_icon( $name ) {
 	$paths = array(
 		'left'  => 'M15 5l-7 7 7 7',
 		'right' => 'M9 5l7 7-7 7',
+		'close' => 'M6 6l12 12M18 6L6 18',
+		'pause' => 'M9 6v12M15 6v12',
+		'pin'   => 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
 	);
 	return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $paths[ $name ] . '"/></svg>';
 }
@@ -261,6 +300,18 @@ function ad_events_filter_terms( $s ) {
 	) : $terms;
 }
 
+/** In un modulo GET le scelte già fatte viaggiano in campi nascosti, anche quelle degli altri elenchi. */
+function ad_events_hidden_fields( $id, $state ) {
+	unset( $state['page'] );
+	$html = '';
+	foreach ( array( $id => array_filter( $state ) ) + ad_events_other_states( $id ) as $list => $choices ) {
+		foreach ( $choices as $key => $value ) {
+			$html .= '<input type="hidden" name="ev[' . esc_attr( $list ) . '][' . esc_attr( $key ) . ']" value="' . esc_attr( $value ) . '">';
+		}
+	}
+	return $html;
+}
+
 function ad_events_render_filters( $s, $id, $state ) {
 	$on   = (array) $s['filters'];
 	$html = '';
@@ -269,14 +320,7 @@ function ad_events_render_filters( $s, $id, $state ) {
 	};
 	if ( in_array( 'search', $on, true ) ) {
 		$html .= '<form class="ad-events-search" method="get" role="search" action="' . esc_url( ad_events_state_url( $id, array(), array() ) ) . '">';
-		foreach ( array( 'cat', 'when', 'month' ) as $key ) {
-			$html .= $state[ $key ] ? '<input type="hidden" name="ev[' . esc_attr( $id ) . '][' . $key . ']" value="' . esc_attr( $state[ $key ] ) . '">' : '';
-		}
-		foreach ( ad_events_other_states( $id ) as $other => $choices ) {
-			foreach ( $choices as $key => $value ) {
-				$html .= '<input type="hidden" name="ev[' . esc_attr( $other ) . '][' . esc_attr( $key ) . ']" value="' . esc_attr( $value ) . '">';
-			}
-		}
+		$html .= ad_events_hidden_fields( $id, array( 'q' => '' ) + $state );
 		$html .= '<label for="ad-ev-q-' . esc_attr( $id ) . '">' . esc_html__( 'Cerca un evento', 'ad-bricks-addons' ) . '</label><input type="search" id="ad-ev-q-' . esc_attr( $id ) . '" name="ev[' . esc_attr( $id ) . '][q]" value="' . esc_attr( $state['q'] ) . '"><button type="submit">' . esc_html__( 'Cerca', 'ad-bricks-addons' ) . '</button></form>';
 	}
 	if ( in_array( 'when', $on, true ) && 'calendar' !== $s['layout'] && 'month' !== $s['paging'] ) {
@@ -296,18 +340,30 @@ function ad_events_render_filters( $s, $id, $state ) {
 	return $html ? '<div class="ad-events-filters">' . $html . '</div>' : '';
 }
 
-function ad_events_render_month_nav( $id, $state, $month ) {
+function ad_events_render_month_nav( $id, $state, $month, $on = array() ) {
 	$at   = new DateTimeImmutable( $month . '-01', new DateTimeZone( 'UTC' ) );
-	$now  = new DateTimeImmutable( current_time( 'Y-m' ) . '-01', new DateTimeZone( 'UTC' ) );
-	$html = '<div class="ad-events-nav"><h3 aria-live="polite">' . esc_html( ad_events_format( $month . '-01', 'F Y' ) ) . '</h3><div>';
+	$span = ad_events_span();
+	$name = '<h3 aria-live="polite">' . esc_html( ad_events_format( $month . '-01', 'F Y' ) ) . '</h3>';
+	if ( in_array( 'picker', $on, true ) ) {
+		$name = '<form class="ad-events-pick" method="get" action="' . esc_url( ad_events_state_url( $id, array(), array() ) ) . '">' . ad_events_hidden_fields( $id, array( 'month' => '' ) + $state ) . '<select name="ev[' . esc_attr( $id ) . '][month]" aria-label="' . esc_attr__( 'Scegli il mese', 'ad-bricks-addons' ) . '">';
+		$last = max( $span[1], $month );
+		for ( $each = min( $span[0], $month ); $each <= $last; $each = gmdate( 'Y-m', strtotime( $each . '-01 UTC +1 month' ) ) ) {
+			$name .= '<option value="' . $each . '"' . selected( $each, $month, false ) . '>' . esc_html( ad_events_format( $each . '-01', 'F Y' ) ) . '</option>';
+		}
+		$name .= '</select><noscript><button type="submit">' . esc_html__( 'Vai', 'ad-bricks-addons' ) . '</button></noscript></form>';
+	}
+	$html = '<div class="ad-events-nav">' . $name . '<div>';
 	foreach ( array(
 		'left'  => array( '-1 month', __( 'Mese precedente', 'ad-bricks-addons' ) ),
 		'right' => array( '+1 month', __( 'Mese successivo', 'ad-bricks-addons' ) ),
 	) as $icon => $move ) {
 		$to = $at->modify( $move[0] );
-		// Oltre due anni non c'è nulla: evita che i motori di ricerca seguano i mesi all'infinito.
-		if ( abs( (int) $to->format( 'Y' ) - (int) $now->format( 'Y' ) ) <= 2 ) {
+		// Oltre non c'è nulla: evita che i motori di ricerca seguano i mesi all'infinito.
+		if ( $to->format( 'Y-m' ) >= $span[0] && $to->format( 'Y-m' ) <= $span[1] ) {
 			$html .= '<a data-ev rel="nofollow" href="' . esc_url( ad_events_state_url( $id, $state, array( 'month' => $to->format( 'Y-m' ) ) ) ) . '" aria-label="' . esc_attr( $move[1] ) . '">' . ad_events_icon( $icon ) . '</a>';
+		}
+		if ( 'left' === $icon && in_array( 'today', $on, true ) ) {
+			$html .= '<a class="ad-events-today" data-ev rel="nofollow" href="' . esc_url( ad_events_state_url( $id, $state, array( 'month' => current_time( 'Y-m' ) ) ) ) . '">' . esc_html__( 'Oggi', 'ad-bricks-addons' ) . '</a>';
 		}
 	}
 	return $html . '</div></div>';
@@ -318,9 +374,13 @@ function ad_events_render_paging( $type, $id, $state, $pages ) {
 	if ( $pages < 2 || 'none' === $type ) {
 		return '';
 	}
-	if ( 'numbers' === $type ) {
+	if ( in_array( $type, array( 'numbers', 'arrows' ), true ) ) {
 		$html = '<nav class="ad-events-pages" aria-label="' . esc_attr__( 'Pagine', 'ad-bricks-addons' ) . '">';
-		$prev = 0;
+		$move = function ( $to, $icon, $label ) use ( $type, $pages, $id, $state ) {
+			return 'arrows' === $type && $to >= 1 && $to <= $pages ? '<a class="ad-events-step" data-ev href="' . esc_url( ad_events_state_url( $id, $state, array( 'page' => $to ) ) ) . '" aria-label="' . esc_attr( $label ) . '">' . ad_events_icon( $icon ) . '</a>' : '';
+		};
+		$html .= $move( $page - 1, 'left', __( 'Pagina precedente', 'ad-bricks-addons' ) );
+		$prev  = 0;
 		for ( $n = 1; $n <= $pages; $n++ ) {
 			if ( 1 !== $n && $pages !== $n && abs( $n - $page ) > 1 ) {
 				continue;
@@ -329,12 +389,18 @@ function ad_events_render_paging( $type, $id, $state, $pages ) {
 			$html .= '<a data-ev href="' . esc_url( ad_events_state_url( $id, $state, array( 'page' => $n ) ) ) . '"' . ( $n === $page ? ' aria-current="page"' : '' ) . '>' . $n . '</a>';
 			$prev  = $n;
 		}
-		return $html . '</nav>';
+		return $html . $move( $page + 1, 'right', __( 'Pagina successiva', 'ad-bricks-addons' ) ) . '</nav>';
 	}
 	return $page < $pages ? '<p class="ad-events-more"><a data-ev-more rel="nofollow" href="' . esc_url( ad_events_state_url( $id, $state, array( 'page' => $page + 1 ) ) ) . '">' . esc_html__( 'Carica altri', 'ad-bricks-addons' ) . '</a></p>' : '';
 }
 
 /* ---------- Schede ---------- */
+
+/** Ultimo giorno di un evento. Una serata che finisce dopo mezzanotte resta di un giorno. */
+function ad_events_last_day( $start, $end ) {
+	$last = substr( $end, 11, 5 ) <= '06:00' ? gmdate( 'Y-m-d', strtotime( substr( $end, 0, 10 ) . ' UTC' ) - DAY_IN_SECONDS ) : substr( $end, 0, 10 );
+	return max( $last, substr( $start, 0, 10 ) );
+}
 
 function ad_events_render_badges( $o ) {
 	$html = '';
@@ -347,17 +413,26 @@ function ad_events_render_badges( $o ) {
 function ad_events_render_card( $o, $s ) {
 	$layout = $s['layout'];
 	$title  = '<h4 class="ad-ev-title"><a href="' . esc_url( $o['url'] ) . '">' . esc_html( wp_strip_all_tags( $o['title'] ) ) . '</a></h4>';
-	$image  = in_array( $layout, array( 'grid', 'cover', 'slider' ), true ) ? get_the_post_thumbnail(
+	$show   = (array) $s['show'];
+	$image  = in_array( $layout, array( 'grid', 'cover', 'slider', 'mini' ), true ) ? get_the_post_thumbnail(
 		$o['event_id'],
-		$s['image'],
+		'mini' === $layout ? 'thumbnail' : $s['image'],
 		array(
 			'alt'   => '',
 			'class' => 'ad-ev-img',
 		)
 	) : '';
 	$day    = '<time class="ad-ev-day" datetime="' . esc_attr( substr( $o['start'], 0, 10 ) ) . '"><b>' . esc_html( ad_events_format( $o['start'], 'j' ) ) . '</b><span>' . esc_html( ad_events_format( $o['start'], 'M' ) ) . '</span></time>';
-	$when   = '<span class="ad-ev-date">' . esc_html( $o['range'] . ( $o['has_time'] ? ', ' . $o['time'] : '' ) ) . '</span>';
-	$place  = $o['place'] ? '<span class="ad-ev-place">' . esc_html( $o['place'] ) . '</span>' : '';
+	$range  = $o['range'];
+	if ( $s['date'] ) {
+		$range = ad_events_format( $o['start'], $s['date'] );
+		$end   = ad_events_format( ad_events_last_day( $o['start'], $o['end'] ), $s['date'] );
+		$range = $end === ad_events_format( substr( $o['start'], 0, 10 ), $s['date'] ) ? $range : $range . ' – ' . $end;
+	}
+	$when    = '<span class="ad-ev-date">' . esc_html( $range . ( $o['has_time'] ? ', ' . $o['time'] : '' ) ) . '</span>';
+	$pin     = in_array( 'pin', $show, true ) || 'mini' === $layout ? ad_events_icon( 'pin' ) : '';
+	$place   = $o['place'] ? '<span class="ad-ev-place">' . $pin . esc_html( $o['place'] ) . '</span>' : '';
+	$address = $o['address'] && ( in_array( 'address', $show, true ) || 'rows' === $layout ) ? '<p class="ad-ev-address">' . esc_html( $o['address'] ) . '</p>' : '';
 	$cat    = $o['category'] ? '<span class="ad-ev-cat"><span class="ad-ev-dot"></span>' . esc_html( $o['category'] ) . '</span>' : '';
 	// Il link vero è nel titolo e copre tutta la scheda: il pulsante è solo visivo.
 	$button = '<span class="ad-ev-button" aria-hidden="true">' . esc_html( '' !== $s['button'] ? $s['button'] : $o['button'] ) . '</span>';
@@ -367,34 +442,43 @@ function ad_events_render_card( $o, $s ) {
 	switch ( $layout ) {
 		case 'list':
 		case 'calendar':
-			$html = $day . '<div class="ad-ev-body">' . $title . '<p class="ad-ev-meta">' . $when . $place . $cat . '</p>' . $badges . '</div>' . $button;
+			$html = $day . '<div class="ad-ev-body">' . $title . '<p class="ad-ev-meta">' . $when . $place . $cat . '</p>' . $address . $badges . '</div>' . $button;
 			break;
 		case 'color':
-			$html = '<span class="ad-ev-date">' . esc_html( $o['range'] ) . '</span>' . $place . '<span class="ad-ev-weekday">' . esc_html( $o['weekday'] ) . '</span>' . $title . $badges . $button;
+			$top  = '<span class="ad-ev-date">' . esc_html( $range ) . '</span>' . $place;
+			$html = ( $pin ? '<div class="ad-ev-top">' . $top . '</div>' : $top ) . '<span class="ad-ev-weekday">' . esc_html( $o['weekday'] ) . '</span>' . $title . $address . $badges . $button;
 			break;
 		case 'cover':
-			$html = $image . $day . '<div class="ad-ev-body">' . $badges . $title . '<p class="ad-ev-meta">' . $when . $place . '</p></div>';
+			$html = $image . $day . '<div class="ad-ev-body">' . $badges . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . $address . '</div>';
 			break;
 		case 'slider':
 			$excerpt = wp_trim_words( get_the_excerpt( $o['event_id'] ), 28, '…' );
-			$html    = '<div class="ad-ev-body">' . $cat . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . ( $excerpt ? '<p class="ad-ev-text">' . esc_html( $excerpt ) . '</p>' : '' ) . $badges . $button . '</div><div class="ad-ev-media">' . $image . '</div>';
+			$html    = '<div class="ad-ev-body">' . $cat . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . $address . ( $excerpt ? '<p class="ad-ev-text">' . esc_html( $excerpt ) . '</p>' : '' ) . $badges . $button . '</div><div class="ad-ev-media">' . $image . '</div>';
+			break;
+		case 'rows':
+			$html = $day . '<div class="ad-ev-body">' . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . $address . $badges . '</div>' . $button;
+			break;
+		case 'mini':
+			$html = '<div class="ad-ev-media">' . $image . '</div><div class="ad-ev-body"><p class="ad-ev-meta">' . $when . '</p>' . $title . ( $place ? '<p class="ad-ev-meta">' . $place . '</p>' : '' ) . $address . $badges . '</div>';
 			break;
 		default:
-			$html = '<div class="ad-ev-media">' . $image . $day . '</div><div class="ad-ev-body">' . $cat . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . $badges . $button . '</div>';
+			$html = '<div class="ad-ev-media">' . $image . $day . '</div><div class="ad-ev-body">' . $cat . $title . '<p class="ad-ev-meta">' . $when . $place . '</p>' . $address . $badges . $button . '</div>';
 	}
 	return $open . $html . '</article>';
 }
 
 /** Griglia del mese a sinistra, eventi del giorno a destra. */
 function ad_events_render_calendar( $items, $month, $s ) {
+	$on    = (array) $s['calendar'];
+	$popup = in_array( 'popup', $on, true );
+	$every = ! $popup && in_array( 'days', $on, true );
 	$first = new DateTimeImmutable( $month . '-01', new DateTimeZone( 'UTC' ) );
 	$total = (int) $first->format( 't' );
 	$today = current_time( 'Y-m-d' );
 	$days  = array();
 	foreach ( $items as $o ) {
 		$from = max( substr( $o['start'], 0, 10 ), $month . '-01' );
-		$last = substr( $o['end'], 11, 5 ) <= '06:00' ? gmdate( 'Y-m-d', strtotime( substr( $o['end'], 0, 10 ) . ' UTC' ) - DAY_IN_SECONDS ) : substr( $o['end'], 0, 10 );
-		$last = min( max( $last, substr( $o['start'], 0, 10 ) ), $month . '-' . $total );
+		$last = min( ad_events_last_day( $o['start'], $o['end'] ), $month . '-' . $total );
 		for ( $day = $from; $day <= $last; $day = gmdate( 'Y-m-d', strtotime( $day . ' UTC' ) + DAY_IN_SECONDS ) ) {
 			$days[ $day ][] = $o;
 		}
@@ -406,16 +490,25 @@ function ad_events_render_calendar( $items, $month, $s ) {
 			$selected = $day;
 		}
 	}
-	$selected = $selected ? $selected : (string) key( $days );
+	// Con tutti gli eventi già passati si apre il più recente.
+	$selected = $popup ? '' : ( $selected ? $selected : (string) array_key_last( $days ) );
 
 	$html = '<div class="ad-events-calendar"><table><thead><tr>';
 	for ( $n = 0; $n < 7; $n++ ) {
 		$name  = ad_events_format( '2024-01-0' . ( $n + 1 ), 'l' ); // Il 1 gennaio 2024 era lunedì.
-		$html .= '<th scope="col"><abbr title="' . esc_attr( $name ) . '">' . esc_html( mb_substr( $name, 0, 3 ) ) . '</abbr></th>';
+		$html .= '<th scope="col"><abbr title="' . esc_attr( $name ) . '">' . esc_html( in_array( 'letters', $on, true ) ? mb_strtoupper( mb_substr( $name, 0, 1 ) ) : mb_substr( $name, 0, 3 ) ) . '</abbr></th>';
 	}
 	$html .= '</tr></thead><tbody><tr>';
 	$cell  = (int) $first->format( 'N' ) - 1;
-	$html .= str_repeat( '<td></td>', $cell );
+	// Giorni dei mesi vicini nelle caselle che resterebbero vuote.
+	$fill  = function ( $from, $count ) use ( $first, $on ) {
+		$out = '';
+		for ( $n = 0; $n < $count; $n++ ) {
+			$out .= in_array( 'outside', $on, true ) ? '<td class="is-out" aria-hidden="true"><span>' . $first->modify( ( $from + $n ) . ' days' )->format( 'j' ) . '</span></td>' : '<td></td>';
+		}
+		return $out;
+	};
+	$html .= $fill( -$cell, $cell );
 	for ( $n = 1; $n <= $total; $n++, $cell++ ) {
 		if ( $cell && 0 === $cell % 7 ) {
 			$html .= '</tr><tr>';
@@ -429,21 +522,30 @@ function ad_events_render_calendar( $items, $month, $s ) {
 			}
 			/* translators: %d: numero di eventi */
 			$label = ad_events_format( $day, 'j F' ) . ', ' . sprintf( _n( '%d evento', '%d eventi', count( $days[ $day ] ), 'ad-bricks-addons' ), count( $days[ $day ] ) );
-			$html .= '<td><button type="button" data-ev-day="' . $day . '" aria-pressed="' . ( $day === $selected ? 'true' : 'false' ) . '" aria-label="' . esc_attr( $label ) . '"' . $current . '><span>' . $n . '</span><span class="ad-ev-dots">' . $dots . '</span></button></td>';
+			$html .= '<td><button type="button" data-ev-day="' . $day . '"' . ( $popup ? ' aria-haspopup="dialog"' : ' aria-pressed="' . ( $day === $selected ? 'true' : 'false' ) . '"' ) . ' aria-label="' . esc_attr( $label ) . '"' . $current . '><span>' . $n . '</span><span class="ad-ev-dots">' . $dots . '</span></button></td>';
+		} elseif ( $every ) {
+			$html .= '<td><button type="button" class="is-free" data-ev-day="' . $day . '" aria-pressed="false" aria-label="' . esc_attr( ad_events_format( $day, 'l j F' ) ) . '"' . $current . '><span>' . $n . '</span></button></td>';
 		} else {
 			$html .= '<td' . $current . '><span>' . $n . '</span></td>';
 		}
 	}
-	$html .= str_repeat( '<td></td>', ( 7 - $cell % 7 ) % 7 ) . '</tr></tbody></table></div><div class="ad-events-agenda" aria-live="polite">';
-	if ( ! $days ) {
-		$html .= '<p class="ad-events-empty">' . esc_html__( 'Nessun evento in questo mese.', 'ad-bricks-addons' ) . '</p>';
+	$html .= $fill( $total, ( 7 - $cell % 7 ) % 7 ) . '</tr></tbody></table></div>';
+	$html .= $popup ? '<noscript><style>.ad-events-popup{display:block!important;position:static!important}.ad-events-popup [hidden]{display:block!important}.ad-events-close{display:none!important}</style></noscript><dialog class="ad-events-popup" aria-label="' . esc_attr__( 'Eventi', 'ad-bricks-addons' ) . '"><button type="button" class="ad-events-close" data-ev-close aria-label="' . esc_attr__( 'Chiudi', 'ad-bricks-addons' ) . '">' . ad_events_icon( 'close' ) . '</button>' : '';
+	$html .= '<div class="ad-events-agenda"' . ( $popup ? '' : ' aria-live="polite"' ) . '>';
+	if ( in_array( 'images', $on, true ) ) {
+		$s['layout'] = 'mini';
+	}
+	if ( ! $days && ! $popup ) {
+		$html .= '<p class="ad-events-empty" data-ev-none>' . esc_html__( 'Nessun evento in questo mese.', 'ad-bricks-addons' ) . '</p>';
 	}
 	foreach ( $days as $day => $list ) {
-		$html .= '<div data-ev-agenda="' . $day . '"' . ( $day === $selected ? '' : ' hidden' ) . '><h4>' . esc_html( ad_events_format( $day, 'l j F' ) ) . '</h4><ul class="ad-events-items" role="list">';
+		$html .= '<div data-ev-agenda="' . $day . '"' . ( $day === $selected ? '' : ' hidden' ) . '><h4>' . esc_html( ad_events_format( $day, 'l j F' ) ) . '</h4><ul class="ad-events-items' . ( 'mini' === $s['layout'] ? ' is-mini' : '' ) . '" role="list">';
 		foreach ( $list as $o ) {
 			$html .= '<li>' . ad_events_render_card( $o, $s ) . '</li>';
 		}
 		$html .= '</ul></div>';
 	}
-	return $html . '</div>';
+	// Il giorno senza eventi: il titolo lo scrive events.js, dall'etichetta della casella.
+	$html .= $every ? '<div data-ev-agenda="" hidden><h4></h4><p class="ad-events-empty">' . esc_html__( 'Nessun evento in questo giorno.', 'ad-bricks-addons' ) . '</p></div>' : '';
+	return $html . '</div>' . ( $popup ? '</dialog>' : '' );
 }
