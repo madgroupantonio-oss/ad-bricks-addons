@@ -16,11 +16,15 @@
   var UNIT = /(-?\d*\.?\d+)(px|rem|vw)\b/g, UNIT_TEST = /\d(px|rem|vw)\b/;
   var ROOT = /(^|,)\s*(html|:root)\s*(,|$)/i;
   var round = function (n) { return +n.toFixed(4); };
+  var valid = function (sel) { try { document.createElement('i').matches(sel); return sel; } catch (e) { return ''; } };
+  var KEEP = C.keepSel ? valid(C.keepSel) : '', FIT = C.fitSel ? valid(C.fitSel) : '';
 
   /* 1. Fattore di scala in base alla larghezza della finestra */
   function calc() {
     var w = window.innerWidth;
     if (w < C.minViewport || (mqDesk && !mqDesk.matches)) return 1;
+    // Solo con un certo ingrandimento dello schermo (o zoom del browser), con 5 punti di tolleranza
+    if (C.screen) return Math.abs(window.devicePixelRatio - C.screen) < 0.051 ? C.screenZoom : 1;
     var z = Math.min(C.zMax, Math.max(C.zMin, w / C.refWidth));
     return Math.round(z * 1000) / 1000;
   }
@@ -35,9 +39,7 @@
 
   /* 2. Caroselli Splide: con lo zoom le misure lette dal browser sono gia ridotte */
   if (C.fixSplide && C.splideSel) {
-    var okSel = true;
-    try { document.createElement('i').matches(C.splideSel); } catch (e) { okSel = false; }
-    if (okSel) {
+    if (valid(C.splideSel)) {
       var origRect = Element.prototype.getBoundingClientRect;
       Element.prototype.getBoundingClientRect = function () {
         var r = origRect.call(this);
@@ -98,7 +100,7 @@
   function fontFactor() {
     var b = (C.fontBoost || 0) / 100;
     if (!b || Z >= 1) return 1;
-    if (C.fontMode === 'fixed') return 1 + b;
+    if (C.fontMode === 'fixed' || C.screen) return 1 + b;
     var span = 1 - C.zMin;
     var t = span > 0 ? Math.min(1, (1 - Z) / span) : 1;
     return 1 + b * t;
@@ -116,6 +118,8 @@
     var css = '';
     if (Z !== 1) {
       if (C.counterSel) css += C.counterSel + '{zoom:' + round(1 / Z) + '}';
+      // Un testo dentro un altro non va ingrandito due volte
+      if (KEEP && Z < 1) css += ':is(' + KEEP + '){zoom:' + round(1 / Z) + '}:is(' + KEEP + ') :is(' + KEEP + '){zoom:1}';
       if (rules) {
         rules.vh.forEach(function (r) {
           css += wrap(r.m, r.s + '{' + decl(r.d, function (v) {
@@ -134,7 +138,53 @@
     document.head.appendChild(el); // sempre in fondo, per vincere a parita di specificita
   }
 
-  /* 6. Aggiornamento di animazioni e caroselli dopo ogni cambio di scala */
+  /* 6. Titoli sulle stesse righe del progetto. Per ogni titolo si contano le righe con la misura
+     ridotta (il progetto) e con quella ingrandita: se sono di piu, si cerca la misura giusta. */
+  var fitted = [];
+  function lines(el) {
+    var range = document.createRange(), n = 0, bottom = -Infinity;
+    range.selectNodeContents(el);
+    Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 0 && r.height > 0; })
+      .sort(function (a, b) { return a.top - b.top; })
+      .forEach(function (r) {
+        if (r.top + r.height / 2 >= bottom) { n++; bottom = r.bottom; }
+      });
+    return n;
+  }
+  function fit() {
+    if (!FIT) return;
+    fitted.forEach(function (el) { el.style.removeProperty('zoom'); });
+    fitted = [];
+    var f = fontFactor(), list = [];
+    if (Z >= 1) return;
+    document.querySelectorAll(FIT).forEach(function (el) {
+      var up = el.parentElement;
+      if (el.style.zoom || (up && up.closest(FIT))) return;
+      var inside = KEEP && up && up.closest(KEEP), self = KEEP && !inside && el.matches(KEEP);
+      var hi = self ? 1 / Z : 1, lo = (inside ? Z : 1) / f;
+      if (hi - lo > 0.001) list.push({ el: el, lo: lo, hi: hi });
+    });
+    // Prima si scrive su tutti, poi si legge: il browser ricalcola la pagina una volta per passo
+    function measure(key, out) {
+      list.forEach(function (t) { t.el.style.zoom = t[key]; });
+      list.forEach(function (t) { t[out] = lines(t.el); });
+    }
+    measure('lo', 'want');
+    measure('hi', 'now');
+    list = list.filter(function (t) {
+      if (t.now > t.want && t.want) return true;
+      t.el.style.removeProperty('zoom');
+      return false;
+    });
+    for (var i = 0; i < 6 && list.length; i++) {
+      list.forEach(function (t) { t.mid = (t.lo + t.hi) / 2; });
+      measure('mid', 'now');
+      list.forEach(function (t) { if (t.now > t.want) t.hi = t.mid; else t.lo = t.mid; });
+    }
+    list.forEach(function (t) { t.el.style.zoom = round(t.lo); fitted.push(t.el); });
+  }
+
+  /* 7. Aggiornamento di animazioni e caroselli dopo ogni cambio di scala */
   function refresh() {
     try { if (window.ScrollTrigger && window.ScrollTrigger.refresh) window.ScrollTrigger.refresh(); } catch (e) {}
     window.dispatchEvent(new Event('resize'));
@@ -143,18 +193,37 @@
 
   function schedule() {
     clearTimeout(timer);
-    timer = setTimeout(function () { if (!ready) return; build(); refresh(); }, 120);
+    timer = setTimeout(function () { if (!ready) return; build(); fit(); refresh(); }, 120);
   }
 
   function init() {
     rules = collect();
     ready = true;
     build();
+    fit();
     if (Z !== 1) refresh();
   }
 
   apply(calc(), true);
-  window.addEventListener('resize', function () { apply(calc()); });
+  var width = window.innerWidth, fitTimer = null;
+  function update() {
+    apply(calc());
+    // A scala invariata cambia comunque lo spazio dei titoli
+    if (!FIT || !ready || Z >= 1 || width === window.innerWidth) return;
+    width = window.innerWidth;
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () {
+      fit();
+      try { if (window.ScrollTrigger && window.ScrollTrigger.refresh) window.ScrollTrigger.refresh(); } catch (e) {}
+    }, 150);
+  }
+  window.addEventListener('resize', update);
+  if (C.screen) {
+    // Finestra spostata su un altro schermo
+    var mqScreen = window.matchMedia('(min-resolution: ' + (C.screen - 0.05) + 'dppx) and (max-resolution: ' + (C.screen + 0.05) + 'dppx)');
+    if (mqScreen.addEventListener) mqScreen.addEventListener('change', update);
+  }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
   window.addEventListener('load', init); // seconda passata: stili caricati in ritardo
+  if (FIT && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (ready) fit(); });
 })();

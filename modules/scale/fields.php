@@ -9,7 +9,43 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $s = __( 'Scala progressiva', 'ad-bricks-addons' );
 
+$t = __( 'Dimensione dei testi', 'ad-bricks-addons' );
+
 return array(
+	array(
+		'key'     => 'scale_when',
+		'label'   => __( 'Quando si applica', 'ad-bricks-addons' ),
+		'type'    => 'select',
+		'default' => 'width',
+		'options' => array(
+			'width'  => __( 'Sempre: la scala segue la larghezza della finestra', 'ad-bricks-addons' ),
+			'screen' => __( 'Solo con un certo ingrandimento dello schermo, per esempio 125%', 'ad-bricks-addons' ),
+		),
+		'section' => $s,
+		'desc'    => __( 'Molti portatili Windows ingrandiscono tutto al 125%. Con la seconda scelta la pagina si riduce solo lì, e con ogni altro schermo resta com\'è.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'scale_screen',
+		'label'   => __( 'Ingrandimento dello schermo (%)', 'ad-bricks-addons' ),
+		'type'    => 'number',
+		'default' => 125,
+		'min'     => 105,
+		'max'     => 400,
+		'step'    => 1,
+		'section' => $s,
+		'desc'    => __( 'Solo per la seconda scelta. Vale con 5 punti di tolleranza: 125 prende da 120 a 130. Conta anche lo zoom del browser.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'scale_screen_zoom',
+		'label'   => __( 'Scala con quell\'ingrandimento', 'ad-bricks-addons' ),
+		'type'    => 'number',
+		'default' => 0.75,
+		'min'     => 0.3,
+		'max'     => 1,
+		'step'    => 0.01,
+		'section' => $s,
+		'desc'    => __( 'Solo per la seconda scelta: 0.75 riduce la pagina al 75%. Larghezza di riferimento, scala minima e massima qui non contano.', 'ad-bricks-addons' ),
+	),
 	array(
 		'key'     => 'scale_ref_width',
 		'label'   => __( 'Larghezza di riferimento (px)', 'ad-bricks-addons' ),
@@ -19,7 +55,7 @@ return array(
 		'max'     => 7680,
 		'step'    => 1,
 		'section' => $s,
-		'desc'    => __( 'La larghezza della finestra su cui progetti. A questa larghezza la pagina è al 100%; più stretta si riduce, più larga si ingrandisce. Per riprodurre lo zoom 0.75 dello snippet a 1536px, usa 2048.', 'ad-bricks-addons' ),
+		'desc'    => __( 'La larghezza della finestra su cui progetti. A questa larghezza la pagina è al 100%; più stretta si riduce, più larga si ingrandisce.', 'ad-bricks-addons' ),
 	),
 	array(
 		'key'     => 'scale_min_viewport',
@@ -61,6 +97,38 @@ return array(
 		'default' => 1,
 		'section' => $s,
 		'desc'    => __( 'Come nello snippet originale: esclude gli schermi touch.', 'ad-bricks-addons' ),
+	),
+
+	array(
+		'key'     => 'keep_text',
+		'label'   => __( 'I testi restano della loro dimensione', 'ad-bricks-addons' ),
+		'type'    => 'checkbox',
+		'default' => 0,
+		'section' => $t,
+		'desc'    => __( 'Quando la pagina si riduce, si riducono spazi e immagini ma non i testi. Con questa opzione l\'aumento dei font qui sotto di solito non serve.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'keep_text_selector',
+		'label'   => __( 'Quali testi', 'ad-bricks-addons' ),
+		'type'    => 'text',
+		'default' => '.brxe-heading,.brxe-text,.brxe-text-basic,.brxe-text-link,.brxe-button,.brx-submenu-toggle',
+		'section' => $t,
+		'desc'    => __( 'Selettori CSS separati da virgola. Quelli già scritti sono i testi di Bricks.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'fit_titles',
+		'label'   => __( 'Titoli sulle stesse righe', 'ad-bricks-addons' ),
+		'type'    => 'checkbox',
+		'default' => 0,
+		'section' => $t,
+		'desc'    => __( 'Se un titolo ingrandito va a capo più volte di come l\'hai progettato, si riduce quanto basta per tornare alle stesse righe.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'fit_selector',
+		'label'   => __( 'Quali titoli', 'ad-bricks-addons' ),
+		'type'    => 'text',
+		'default' => 'h1,h2,h3,h4,h5,h6,.brxe-heading',
+		'section' => $t,
 	),
 
 	array(

@@ -1,5 +1,9 @@
 # Registro delle modifiche
 
+## 0.14.0
+- Scala progressiva: può applicarsi solo con un certo ingrandimento dello schermo, per esempio il 125% di Windows.
+- Scala progressiva: opzioni per tenere i testi alla loro dimensione e i titoli sulle stesse righe del progetto. Spente all'inizio: i siti esistenti non cambiano.
+
 ## 0.13.0
 - Eventi: scritte per i visitatori in francese (etichette, pulsanti, date, modulo di prenotazione, email). Si sceglie in Eventi > Impostazioni > "Lingua delle scritte per i visitatori", anche se WordPress è in un'altra lingua. I testi e le email cambiati da te restano come li hai scritti.
 

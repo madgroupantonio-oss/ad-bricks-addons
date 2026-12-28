@@ -22,6 +22,11 @@ function ad_scale_print_script() {
 	}
 
 	$config = array(
+		// 0 = la scala segue la larghezza della finestra.
+		'screen'      => 'screen' === ad_addons_get( 'scale_when' ) ? max( 105, (float) ad_addons_get( 'scale_screen' ) ) / 100 : 0,
+		'screenZoom'  => min( 1, max( 0.3, (float) ad_addons_get( 'scale_screen_zoom' ) ) ),
+		'keepSel'     => ad_addons_get( 'keep_text' ) ? (string) ad_addons_get( 'keep_text_selector' ) : '',
+		'fitSel'      => ad_addons_get( 'fit_titles' ) ? (string) ad_addons_get( 'fit_selector' ) : '',
 		'refWidth'    => max( 320, (float) ad_addons_get( 'scale_ref_width' ) ),
 		'minViewport' => (int) ad_addons_get( 'scale_min_viewport' ),
 		'zMin'        => $z_min,
