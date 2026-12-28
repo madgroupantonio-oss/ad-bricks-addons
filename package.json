@@ -1,0 +1,11 @@
+{
+  "name": "ad-bricks-addons",
+  "private": true,
+  "scripts": {
+    "build": "node bin/build-js.mjs",
+    "test": "node --test src/*/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

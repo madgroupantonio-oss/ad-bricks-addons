@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'maintenance' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'maintenance' );
 }
 
 /**
@@ -41,6 +41,10 @@ function ad_addons_module_info() {
 			'label' => __( 'Smooth scroll', 'ad-bricks-addons' ),
 			'desc'  => __( 'Scorrimento fluido con Lenis. Quando è acceso sostituisce quello di SNN.', 'ad-bricks-addons' ),
 			'off'   => 'ad-lenis',
+		),
+		'seo'         => array(
+			'label' => __( 'SEO', 'ad-bricks-addons' ),
+			'desc'  => __( 'Titoli, descrizioni, condivisione, dati strutturali, sitemap e analisi dei testi. Prende il posto di Yoast e della SEO di SNN.', 'ad-bricks-addons' ),
 		),
 		'maintenance' => array(
 			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),

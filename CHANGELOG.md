@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.5.0
+- SEO: titolo, descrizione, canonical, noindex e condivisione per ogni contenuto, con anteprima di Google.
+- SEO: dati strutturali dell'attività, briciole e articoli, sitemap senza le pagine nascoste, righe extra in robots.txt e llms.txt.
+- SEO: pagina con tutti i contenuti per scrivere in massa, elenco delle pagine che si fanno concorrenza sulla stessa frase chiave.
+- SEO: analisi della pagina vera, compresi i contenuti di Bricks: frase chiave, struttura, immagini, leggibilità Gulpease, link interni consigliati.
+- SEO: copia dei dati da Yoast, Rank Math e SNN. Quando il modulo è acceso, i meta di Bricks e SNN si spengono. Se è attivo un altro plugin SEO, il modulo aspetta.
+
 ## 0.4.0
 - Animazioni GSAP: gruppo "AD Animazione" in ogni elemento di Bricks, con modelli pronti per scroll, ingresso, caricamento, mouse e clic.
 - Testi animati: gruppo "AD Testo animato" su titoli e testi, con nove effetti.

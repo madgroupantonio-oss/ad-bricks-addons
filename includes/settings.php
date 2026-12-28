@@ -57,6 +57,7 @@ add_action(
 	'admin_menu',
 	function () {
 		add_menu_page( 'AD Addons', 'AD Addons', 'manage_options', 'ad-addons', 'ad_addons_render_page', 'dashicons-screenoptions', 81 );
+		add_submenu_page( 'ad-addons', 'AD Addons', __( 'Pannello', 'ad-bricks-addons' ), 'manage_options', 'ad-addons' );
 	}
 );
 

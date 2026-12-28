@@ -7,12 +7,17 @@ Plugin unico con gli add-on per Bricks / SNN Child.
 - `gsap`: animazioni da menu a tendina negli elementi Bricks, con la stessa sintassi `data-animate` di SNN Child.
 - `text`: testi animati.
 - `lenis`: smooth scroll.
+- `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
 - `maintenance`: modalità manutenzione.
 
 I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPress.
 
 ## Installazione
 Plugin > Aggiungi nuovo > Carica plugin, poi AD Addons nel menu di WordPress.
+
+## Pannelli React
+Il sorgente è in `src/`, il risultato compilato in `modules/<nome>/build` e va messo nel commit.
+`npm install`, poi `npm run build` e `npm test`.
 
 ## Aggiungere un modulo
 1. Crea `modules/<nome>/<nome>.php` e, se ha impostazioni, `modules/<nome>/fields.php` che restituisce l'elenco dei campi.
