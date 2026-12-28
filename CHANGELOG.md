@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.8.1
+- SEO: il semaforo visto nella pagina ora arriva sempre anche negli elenchi. Prima, salvando dall'editor di WordPress, restava su "da analizzare".
+- SEO: aprendo il pannello, le pagine mai lette o cambiate si analizzano da sole.
+- SEO: l'anteprima mostra il titolo e la descrizione che il sito pubblica davvero, anche per la home e per quelli scritti in Bricks.
+- SEO: si salvano solo i campi cambiati, così una pagina rimasta aperta non cancella le modifiche fatte altrove.
+
 ## 0.8.0
 - SEO: due semafori per pagina, SEO e leggibilità, nella pagina, nell'elenco SEO e negli elenchi di WordPress.
 - SEO: ogni controllo dice cosa fare e diventa una spunta verde quando lo sistemi. Titolo, descrizione e frase chiave si aggiornano mentre scrivi. Nuovi controlli su link in uscita, sottotitoli e paragrafi.

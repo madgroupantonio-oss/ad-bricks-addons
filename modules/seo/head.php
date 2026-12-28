@@ -60,9 +60,12 @@ function ad_seo_apply_template( $title ) {
 /** Titolo SEO di un contenuto: quello scritto, quello di Bricks o il modello. */
 function ad_seo_post_title( $post_id ) {
 	$title = ad_seo_meta( $post_id, 'title' );
-	if ( '' === $title ) {
-		$title = ad_seo_bricks_setting( $post_id, 'documentTitle' );
-	}
+	return '' !== $title ? $title : ad_seo_auto_title( $post_id );
+}
+
+/** Titolo usato quando il campo SEO è vuoto. Lo mostra anche l'anteprima nel pannello. */
+function ad_seo_auto_title( $post_id ) {
+	$title = ad_seo_bricks_setting( $post_id, 'documentTitle' );
 	if ( '' !== $title ) {
 		return $title;
 	}
@@ -75,9 +78,12 @@ function ad_seo_post_title( $post_id ) {
 
 function ad_seo_post_description( $post_id ) {
 	$desc = ad_seo_meta( $post_id, 'desc' );
-	if ( '' === $desc ) {
-		$desc = ad_seo_bricks_setting( $post_id, 'metaDescription' );
-	}
+	return '' !== $desc ? $desc : ad_seo_auto_description( $post_id );
+}
+
+/** Descrizione usata quando il campo SEO è vuoto: quella di Bricks o il riassunto. */
+function ad_seo_auto_description( $post_id ) {
+	$desc = ad_seo_bricks_setting( $post_id, 'metaDescription' );
 	if ( '' === $desc && has_excerpt( $post_id ) ) {
 		$desc = wp_strip_all_tags( get_post_field( 'post_excerpt', $post_id ) );
 	}

@@ -82,7 +82,7 @@ export function saveScan(item, page, rivals) {
 }
 function seoChecks(item, page, rivals) {
   const title = item.title || item.autoTitle;
-  return [...analyzeFields({ item, title, desc: item.desc, width: titleWidth(title), rivals }), ...(page ? analyzePage({ item, page }) : [])];
+  return [...analyzeFields({ item, title, desc: item.desc || item.autoDesc, width: titleWidth(title), rivals }), ...(page ? analyzePage({ item, page }) : [])];
 }
 export function rivalsOf(item, all) {
   const own = stems(item.keyword || '').sort().join(' ');
@@ -102,21 +102,10 @@ function Analysis({ item, all, rivals, saved, onLight }) {
       setState('');
       const now = latest.current;
       // Il semaforo salvato deve parlare della pagina salvata, non di quella che stai scrivendo.
-      if (now.item.canEdit && same(now.item, now.saved)) saveScan(now.item, p, now.rivals).then((l) => onLight && onLight(l), () => {});
+      if (now.item.canEdit && same(now.item, now.saved)) saveScan(now.item, p, now.rivals).then((l) => onLight && onLight(l), (e) => setState('Pagina letta, ma il semaforo non è stato salvato: ' + e.message));
     }, (e) => setState(e.message || 'Impossibile leggere la pagina.'));
   };
   useEffect(() => { if (!fresh) run(); }, [saved]);
-  // Nell'editor di WordPress la pagina si salva senza ricaricare: a salvataggio finito si ricontrolla.
-  useEffect(() => {
-    const data = window.wp.data, post = data && data.select('core/edit-post');
-    if (!post || !post.isSavingMetaBoxes || !document.body.classList.contains('block-editor-page')) return undefined;
-    let busy = false;
-    return data.subscribe(() => {
-      const saving = post.isSavingMetaBoxes() || data.select('core/editor').isSavingPost();
-      if (busy && !saving) setTimeout(run, 300);
-      busy = saving && !data.select('core/editor').isAutosavingPost();
-    });
-  }, []);
   const seo = seoChecks(item, page, rivals), reading = page ? analyzeReading(page) : null, links = page ? suggestLinks(item, page, all) : [];
   const left = [...seo, ...(reading ? reading.checks : [])].filter((c) => c.state !== 'ok').length;
   return (
@@ -129,6 +118,7 @@ function Analysis({ item, all, rivals, saved, onLight }) {
       <Checks list={seo} />
       {reading ? <><h3>Cosa fare per la leggibilità</h3><Checks list={reading.checks} /></> : null}
       {links.length ? <><h3>Link interni consigliati</h3><ul className="ad-links">{links.map((l) => <li key={l.item.id}>Il testo parla di “{l.phrase}”: collega <a href={l.item.url} target="_blank" rel="noreferrer">{l.item.name}</a></li>)}</ul></> : null}
+      {!fresh && !same(item, saved) ? <p>Hai modifiche non salvate: i semafori negli elenchi si aggiornano quando salvi.</p> : null}
       {fresh ? <p>Salva la bozza per controllare anche testo, immagini e link.</p> : <>
         <button type="button" className="ad-btn" onClick={run} disabled={state === 'loading'}>{state === 'loading' ? 'Sto leggendo…' : 'Ricontrolla la pagina'}</button>
         <p>Titolo, descrizione e frase chiave si aggiornano mentre scrivi. Per testo, immagini e link salva la pagina e ricontrolla.</p>
@@ -144,7 +134,7 @@ function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
   // Funzione e non componente: altrimenti il campo perde il cursore a ogni lettera.
   const field = (key, label, { help, after, area, type, placeholder } = {}) => {
     const id = idPrefix + key, props = {
-      id, value: item[key] || '', placeholder, name: name ? `ad_seo[${key}]` : undefined,
+      id, value: item[key] || '', placeholder, name: name && (item[key] || '') !== (saved[key] || '') ? `ad_seo[${key}]` : undefined,
       'aria-describedby': help ? id + '-help' : undefined, onChange: (e) => set({ [key]: e.target.value }),
     };
     return (
@@ -163,13 +153,13 @@ function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
   };
   return (
     <div className="ad-seo-editor">
-      <Snippet title={title} desc={item.desc} url={item.url} />
+      <Snippet title={title} desc={item.desc || item.autoDesc} url={item.url} />
       {field('keyword', 'Frase chiave principale', {
         after: rivals.length ? <p className="ad-warn" role="status">La usa già: {rivals.map((r, i) => <span key={r.id}>{i ? ', ' : ''}<a href={r.edit} target="_blank" rel="noreferrer">{r.name}</a></span>)}. Le due pagine si fanno concorrenza tra loro.</p> : null,
       })}
       {field('related', 'Frasi correlate e sinonimi', { area: true, help: 'Una per riga.' })}
       {field('title', 'Titolo', { placeholder: item.autoTitle, after: <Meter value={titleWidth(title)} max={TITLE_MAX} unit="px" /> })}
-      {field('desc', 'Descrizione', { area: true, after: <Meter value={(item.desc || '').length} max={DESC_MAX} unit="caratteri" /> })}
+      {field('desc', 'Descrizione', { area: true, placeholder: item.autoDesc, after: <Meter value={(item.desc || '').length} max={DESC_MAX} unit="caratteri" /> })}
       <details>
         <summary>Condivisione e opzioni avanzate</summary>
         {field('og_title', 'Titolo per i social', { placeholder: title })}
@@ -177,7 +167,7 @@ function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
         {field('og_image', 'Immagine per i social', { type: 'url', help: 'Vuoto = immagine in evidenza.', after: <button type="button" className="ad-btn" onClick={pickImage}>Scegli immagine</button> })}
         {field('canonical', 'Indirizzo canonico', { type: 'url', placeholder: item.url, help: 'Solo se questa pagina è la copia di un\'altra.' })}
         <div className="ad-seo-check">
-          {name ? <input type="hidden" name="ad_seo[noindex]" value={item.noindex ? '1' : ''} /> : null}
+          {name && !!item.noindex !== !!saved.noindex ? <input type="hidden" name="ad_seo[noindex]" value={item.noindex ? '1' : ''} /> : null}
           <input type="checkbox" role="switch" className="ad-switch" id={idPrefix + 'noindex'} checked={!!item.noindex} onChange={(e) => set({ noindex: e.target.checked ? '1' : '' })} />
           <label htmlFor={idPrefix + 'noindex'}>Nascondi ai motori di ricerca</label>
         </div>
@@ -189,13 +179,38 @@ function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
 
 function Box({ initial }) {
   const [item, setItem] = useState(initial);
+  const [saved, setSaved] = useState(initial);
   const [all, setAll] = useState([]);
+  const latest = useRef();
+  latest.current = item;
   useEffect(() => { api('').then(setAll, () => {}); }, []);
-  return <Editor item={item} all={all} idPrefix="ad-seo-field-" name saved={initial} set={(v) => setItem((i) => ({ ...i, ...v }))} />;
+  // Nell'editor di WordPress la pagina si salva senza ricaricare: a salvataggio finito si riprende
+  // il contenuto salvato, e da lì riparte l'analisi.
+  useEffect(() => {
+    const data = window.wp.data, post = data && data.select('core/edit-post');
+    if (!post || !post.isSavingMetaBoxes || !document.body.classList.contains('block-editor-page')) return undefined;
+    let busy = false, sent = null;
+    return data.subscribe(() => {
+      const editor = data.select('core/editor'), saving = (post.isSavingMetaBoxes() || editor.isSavingPost()) && !editor.isAutosavingPost();
+      if (saving && !busy) sent = latest.current;
+      if (busy && !saving) {
+        const before = sent;
+        api('/' + initial.id).then((fresh) => {
+          // Quello che hai scritto mentre salvava resta.
+          setItem((now) => ({ ...fresh, ...changes(now, before) }));
+          setSaved(fresh);
+        }, () => {});
+      }
+      busy = saving;
+    });
+  }, []);
+  return <Editor item={item} all={all} idPrefix="ad-seo-field-" name saved={saved} set={(v) => setItem((i) => ({ ...i, ...v }))} />;
 }
 
 const FIELDS = ['title', 'desc', 'keyword', 'related', 'canonical', 'noindex', 'og_title', 'og_desc', 'og_image'];
 const pick = (item) => Object.fromEntries(FIELDS.map((f) => [f, item[f] || '']));
+/** Solo i campi cambiati: così non si sovrascrive quello che altri hanno salvato nel frattempo. */
+const changes = (item, saved) => Object.fromEntries(Object.entries(pick(item)).filter(([f, v]) => v !== (saved[f] || '')));
 const same = (a, b) => !!a && !!b && FIELDS.every((f) => (a[f] || '') === (b[f] || ''));
 
 function Dialog({ item, set, all, onClose, onSave, saving, saved, onLight }) {
@@ -228,13 +243,27 @@ function App() {
   const stop = useRef(false);
   const [redirect, setRedirect] = useState('');
 
-  const load = () => api('').then((list) => { setSaved(list); setItems(list); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message }));
-  useEffect(() => { load(); }, []);
+  const load = () => api('').then((list) => { setSaved(list); setItems(list); return list; }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message }));
+  // Le pagine mai lette, o cambiate dopo l'ultima lettura, si analizzano da sole.
+  useEffect(() => { load().then((list) => { const todo = (list || []).filter((i) => i.canEdit && i.status === 'publish' && !stateOf(i.light)).slice(0, 60); if (todo.length) analyze(todo, list, true); }); return () => { stop.current = true; }; }, []);
 
   const set = (id, v) => setItems((list) => list.map((i) => (i.id === id ? { ...i, ...v } : i)));
   const before = useMemo(() => new Map((saved || []).map((i) => [i.id, i])), [saved]);
   const changed = useMemo(() => items.filter((i) => before.has(i.id) && !same(i, before.get(i.id))), [items, before]);
   const groups = useMemo(() => conflicts(items), [items]);
+
+  // Tornando su questa scheda si riprende quello che è cambiato altrove, senza perdere le modifiche in corso.
+  useEffect(() => {
+    const back = () => {
+      if (document.hidden || scan || saving) return;
+      api('').then((list) => {
+        setSaved(list);
+        setItems((now) => { const mine = new Map(now.map((i) => [i.id, i])); return list.map((i) => (mine.has(i.id) && before.has(i.id) ? { ...i, ...changes(mine.get(i.id), before.get(i.id)) } : i)); });
+      }, () => {});
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [before, scan, saving]);
 
   useEffect(() => {
     if (!changed.length) return undefined;
@@ -247,7 +276,7 @@ function App() {
     setSaving(true);
     const done = [], failed = [];
     for (const item of list) {
-      try { done.push(await api('/' + item.id, pick(item))); } catch { failed.push(item.name); }
+      try { done.push(await api('/' + item.id, changes(item, before.get(item.id)))); } catch { failed.push(item.name); }
     }
     const fresh = new Map(done.map((i) => [i.id, i])), merge = (l) => l.map((i) => fresh.get(i.id) || i);
     setSaved(merge);
@@ -259,7 +288,7 @@ function App() {
   };
   const setLight = (id, l) => { const put = (list) => list.map((i) => (i.id === id ? { ...i, light: l } : i)); setSaved(put); setItems(put); };
   /** Legge le pagine una dopo l'altra, tre alla volta, e salva semafori e link. */
-  const analyze = async (list) => {
+  const analyze = async (list, all = saved, quiet = false) => {
     const queue = [...list], failed = [];
     stop.current = false;
     let done = 0;
@@ -268,13 +297,13 @@ function App() {
     const work = async () => {
       while (queue.length && !stop.current) {
         const item = queue.shift();
-        try { setLight(item.id, await saveScan(item, await loadPage(item), rivalsOf(item, saved))); } catch { failed.push(item.name); }
+        try { setLight(item.id, await saveScan(item, await loadPage(item), rivalsOf(item, all))); } catch { failed.push(item.name); }
         setScan({ done: ++done, total: list.length });
       }
     };
     await Promise.all([work(), work(), work()]);
     setScan(null);
-    setMessage(failed.length ? { error: true, text: 'Pagine che non si aprono: ' + failed.slice(0, 10).join(', ') + (failed.length > 10 ? ` e altre ${failed.length - 10}` : '') + '.' } : { text: stop.current ? 'Analisi fermata.' : 'Analisi finita, Yeah!' });
+    if (!quiet) setMessage(failed.length ? { error: true, text: 'Pagine che non si aprono: ' + failed.slice(0, 10).join(', ') + (failed.length > 10 ? ` e altre ${failed.length - 10}` : '') + '.' } : { text: stop.current ? 'Analisi fermata.' : 'Analisi finita, Yeah!' });
   };
   const runImport = async () => {
     if (!confirm('Copio titoli, descrizioni e frasi chiave da Yoast, Rank Math e SNN nei campi ancora vuoti. I dati originali restano dove sono. Procedo?')) return;

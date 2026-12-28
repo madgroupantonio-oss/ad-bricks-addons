@@ -50,6 +50,14 @@ function ad_seo_register_routes() {
 		return $post && isset( ad_seo_post_types()[ $post->post_type ] ) && current_user_can( 'edit_post', $post->ID );
 	};
 	foreach ( array(
+		array(
+			'/seo/(?P<id>\d+)',
+			'GET',
+			function ( $request ) {
+				return ad_seo_rest_item( get_post( (int) $request['id'] ) );
+			},
+			$one,
+		),
 		array( '/seo/(?P<id>\d+)/scan', 'POST', 'ad_seo_rest_scan_save', $one ),
 		array( '/seo/links', 'GET', 'ad_seo_rest_links', $editor ),
 		array( '/seo/links', 'POST', 'ad_seo_rest_links_check', $editor ),
@@ -83,7 +91,8 @@ function ad_seo_rest_item( $post ) {
 		'light'    => ad_seo_light( $post ),
 		'front'    => 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $post->ID,
 		'canEdit'  => current_user_can( 'edit_post', $post->ID ),
-		'autoTitle' => html_entity_decode( ad_seo_apply_template( wp_strip_all_tags( get_the_title( $post ) ) ), ENT_QUOTES, 'UTF-8' ),
+		'autoTitle' => html_entity_decode( ad_seo_auto_title( $post->ID ), ENT_QUOTES, 'UTF-8' ),
+		'autoDesc'  => html_entity_decode( ad_seo_auto_description( $post->ID ), ENT_QUOTES, 'UTF-8' ),
 	);
 	foreach ( array_keys( ad_seo_meta_fields() ) as $field ) {
 		$item[ $field ] = ad_seo_meta( $post->ID, $field );
