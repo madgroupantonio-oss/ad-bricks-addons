@@ -77,7 +77,9 @@ function ad_events_rest_list( $request ) {
 	} else {
 		$where .= " AND p.post_status = 'publish' AND " . ( 'past' === $view ? "NOT $ahead" : $ahead );
 	}
-	$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE $where" );
+	// La lingua scelta da chi amministra, se il sito ne ha più di una.
+	$where .= apply_filters( 'ad_admin_list_where', '', 'p.ID' );
+	$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE $where" );
 	$order = 'future' === $view ? 'ASC' : 'DESC';
 	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT p.ID, $edge AS edge FROM {$wpdb->posts} p LEFT JOIN $dates d ON d.event_id = p.ID AND d.status <> %s WHERE $where GROUP BY p.ID ORDER BY edge $order, p.ID DESC LIMIT %d OFFSET %d", AD_EVENTS_REMOVED, $per, $per * ( $page - 1 ) ) );
 	$items = array();

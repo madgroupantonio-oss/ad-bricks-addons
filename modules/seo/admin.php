@@ -18,6 +18,7 @@ add_action(
 function ad_seo_render_page() {
 	echo '<div class="wrap ad-panel ad-panel-wide"><h1>SEO ' . ad_addons_guide_link( 'seo' ) . '</h1><hr class="wp-header-end">';
 	ad_seo_conflict_notice();
+	do_action( 'ad_admin_list_top' );
 	echo '<div id="ad-seo-app"></div></div>';
 }
 
@@ -65,6 +66,7 @@ function ad_seo_enqueue_admin( $hook ) {
 				'home'      => home_url( '/' ),
 				'site'      => html_entity_decode( get_bloginfo( 'name', 'raw' ), ENT_QUOTES, 'UTF-8' ),
 				'types'     => $types,
+				'lang'      => $is_page ? apply_filters( 'ad_admin_list_lang', '' ) : '',
 				'canImport' => current_user_can( 'manage_options' ),
 				'settings'  => current_user_can( 'manage_options' ) ? ad_addons_page_url( 'seo' ) : '',
 			),

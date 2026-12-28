@@ -1,6 +1,6 @@
 <?php
 /**
- * Elemento "AD Scena": annidabile, ogni figlio diretto è un livello.
+ * Elemento "SupermegaYeah Scena": annidabile, ogni figlio diretto è un livello.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,11 +14,11 @@ class AD_Scene_Element extends \Bricks\Element {
 	public $nestable = true;
 
 	public function get_label() {
-		return __( 'AD Scena', 'ad-bricks-addons' );
+		return __( 'SupermegaYeah Scena', 'ad-bricks-addons' );
 	}
 
 	public function get_keywords() {
-		return array( 'scena', 'livelli', 'slider', 'animazione', 'timeline', 'layers' );
+		return array( 'AD', 'SupermegaYeah', 'scena', 'livelli', 'slider', 'animazione', 'timeline', 'layers' );
 	}
 
 	public function enqueue_scripts() {
@@ -38,7 +38,7 @@ class AD_Scene_Element extends \Bricks\Element {
 		};
 		$this->controls['adScNote']   = array(
 			'type'    => 'info',
-			'content' => esc_html__( 'Metti gli elementi qui dentro: ognuno è un livello, con posizione e tempi nel gruppo "AD Livello". Tutto si ingrandisce e si rimpicciolisce insieme alla scena.', 'ad-bricks-addons' ),
+			'content' => esc_html__( 'Metti gli elementi qui dentro: ognuno è un livello, con posizione e tempi nel gruppo "SupermegaYeah Livello". Tutto si ingrandisce e si rimpicciolisce insieme alla scena.', 'ad-bricks-addons' ),
 		);
 		$this->controls['adScW']      = array(
 			'label'       => esc_html__( 'Larghezza di riferimento (px)', 'ad-bricks-addons' ),

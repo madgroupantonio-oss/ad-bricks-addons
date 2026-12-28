@@ -1,7 +1,7 @@
 <?php
 /**
  * Elenchi di eventi nei sei layout: calendar, list, grid, cover, color, slider.
- * Usati dall'elemento "AD Eventi" di Bricks e dallo shortcode [ad_events].
+ * Usati dall'elemento "SupermegaYeah Eventi" di Bricks e dallo shortcode [ad_events].
  *
  * Filtri, mesi e pagine sono link e moduli normali (?ev[id][...]=): funzionano
  * anche senza JavaScript, che li rende solo più fluidi.

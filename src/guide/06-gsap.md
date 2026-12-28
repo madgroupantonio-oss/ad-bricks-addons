@@ -2,7 +2,7 @@
 
 Questo modulo richiede Bricks e SNN Child, e sostituisce il `data-animate` scritto a mano.
 
-1. In Bricks seleziona un elemento e apri il gruppo **AD Animazione**.
+1. In Bricks seleziona un elemento e apri il gruppo **SupermegaYeah Animazione**.
 2. Scegli un **Modello**.
 3. Se serve cambia **Quando parte**, durata, ritardo e curva. Vuoto vuol dire valore del modello.
 4. Salva e guarda la pagina: nell'editor l'animazione non si vede.

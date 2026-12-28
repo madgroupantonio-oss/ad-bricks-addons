@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.11.1
+- Traduzioni: una lingua per volta nel backend. Il menu nella barra in alto vale per pagine, articoli, categorie, eventi e SEO, e la scelta resta. Sopra ogni elenco ci sono gli stessi pulsanti con i numeri.
+- Traduzioni: se una lingua non compare nel selettore perché la sua home non è pubblicata, un avviso lo dice nel menu, nel pannello e sul sito (solo a chi lo gestisce), con il link alla pagina.
+- Nomi: elementi, gruppi di opzioni, blocchi e widget ora cominciano con "SupermegaYeah" al posto di "AD". Le pagine già fatte non cambiano, e in Bricks cercando "AD" si trovano ancora. Gli elementi stanno tutti nel raccoglitore "SupermegaYeah".
+- Testi animati: nuovo elemento di Bricks "SupermegaYeah Testo animato" da trascinare nella pagina. Traduzioni legge anche le frasi e le parole che si alternano.
+
 ## 0.11.0
 - Traduzioni: le lingue ora le gestisce il plugin, senza Polylang. Indirizzi in cartella o per dominio, home nella lingua del browser, hreflang, canonical, sitemap e redirect.
 - Traduzioni: un menu solo per tutte le lingue, con voci tradotte da sole. Selettore della lingua per menu, blocchi, widget, Bricks e codice.

@@ -25,14 +25,6 @@ add_action(
 	11
 );
 
-add_filter(
-	'bricks/builder/i18n',
-	function ( $i18n ) {
-		$i18n['ad-addons'] = 'SupermegaYeah toolkit';
-		return $i18n;
-	}
-);
-
 /* ---------- Query ---------- */
 
 add_filter(
@@ -368,7 +360,7 @@ add_filter(
 			$tags[] = array(
 				'name'  => '{ad_event_' . $name . '}',
 				'label' => $label,
-				'group' => __( 'AD Eventi', 'ad-bricks-addons' ),
+				'group' => __( 'SupermegaYeah Eventi', 'ad-bricks-addons' ),
 			);
 		}
 		return $tags;

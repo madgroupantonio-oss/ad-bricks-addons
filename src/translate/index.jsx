@@ -74,7 +74,7 @@ function Contents({ onService, toLanguages }) {
   const [open, setOpen] = useState(0);
   const [limit, setLimit] = useState(50);
   const stop = useRef(false);
-  useEffect(() => { api('').then((d) => { setData(d); setLang(Object.keys(d.langs)[0]); onService(d.service.ready); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message })); }, []);
+  useEffect(() => { api('').then((d) => { setData(d); setLang(CONFIG.lang in d.langs ? CONFIG.lang : Object.keys(d.langs)[0]); onService(d.service.ready); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message })); }, []);
   const put = (item, used) => setData((d) => ({ ...d, used: used === undefined ? d.used : used, items: d.items.map((i) => (i.id === item.id ? item : i)) }));
   const visible = useMemo(() => {
     if (!data) return [];

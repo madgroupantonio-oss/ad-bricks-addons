@@ -20,7 +20,11 @@ add_action(
 );
 
 function ad_events_render_page() {
-	echo '<div class="ad-panel ad-events-admin"><hr class="wp-header-end"><div id="ad-events-app"></div><p>' . ad_addons_guide_link( 'events' ) . '</p></div>';
+	echo '<div class="ad-panel ad-events-admin"><hr class="wp-header-end">';
+	if ( ! isset( $_GET['evento'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		do_action( 'ad_admin_list_top' );
+	}
+	echo '<div id="ad-events-app"></div><p>' . ad_addons_guide_link( 'events' ) . '</p></div>';
 }
 
 // Le schermate standard portano alla nostra, da qualunque link ci si arrivi.
@@ -101,7 +105,7 @@ add_action(
 				'[ad_events layout="list" per_page="6" cats="musica" filters="cat,when,search" paging="more"]' => __( 'Con filtri e pagine. paging: more, infinite, numbers, month, none. Altre opzioni: featured="1", unique="1", scope="past".', 'ad-bricks-addons' ),
 				'[ad_event id="123" parts="info,booking,map"]' => __( 'Le parti di un evento: info, links, dates, booking, gallery, map.', 'ad-bricks-addons' ),
 			);
-			echo '<section class="ad-card"><h2>' . esc_html__( 'Mostrare gli eventi', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'In Bricks usa gli elementi "AD Eventi" e "AD Scheda evento". Con ogni altro tema o costruttore incolla uno di questi codici in una pagina.', 'ad-bricks-addons' ) . '</p>';
+			echo '<section class="ad-card"><h2>' . esc_html__( 'Mostrare gli eventi', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'In Bricks usa gli elementi "SupermegaYeah Eventi" e "SupermegaYeah Scheda evento". Con ogni altro tema o costruttore incolla uno di questi codici in una pagina.', 'ad-bricks-addons' ) . '</p>';
 			foreach ( $codes as $code => $text ) {
 				echo '<p><code>' . esc_html( $code ) . '</code><br>' . esc_html( $text ) . '</p>';
 			}

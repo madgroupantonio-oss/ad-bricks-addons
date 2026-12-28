@@ -1,6 +1,11 @@
 ## Testi animati
 
-Anche questo modulo richiede Bricks e SNN Child. Seleziona un titolo o un testo, apri il gruppo **AD Testo animato** e scegli l'**Effetto**. Si vede sulla pagina, non nell'editor.
+Anche questo modulo richiede Bricks e SNN Child. Ci sono due modi:
+
+- Trascina nella pagina l'elemento **SupermegaYeah Testo animato**, che trovi tra gli elementi nel raccoglitore **SupermegaYeah**, e scrivi il testo.
+- Se il titolo o il testo c'è già, selezionalo e apri il gruppo **SupermegaYeah Testo animato** nella scheda Contenuto.
+
+Poi scegli l'**Effetto**. Si vede sulla pagina, non nell'editor.
 
 | Effetto | Da sapere |
 | --- | --- |

@@ -187,7 +187,7 @@ function ad_tr_value( $value, $path, $put ) {
 
 /** Nomi delle impostazioni di Bricks che contengono testo da leggere. */
 function ad_tr_is_text_key( $key ) {
-	$is = preg_match( '/(^|[a-z_])(text|title|subtitle|heading|content|label|description|placeholder|caption|captionCustom|message|subject|prefix|suffix|meta|features|options|info|alt)$/i', $key );
+	$is = preg_match( '/(^|[a-z_])(text|title|subtitle|heading|content|label|description|placeholder|caption|captionCustom|message|subject|prefix|suffix|meta|features|options|info|alt)$|^adText(Phrases|Words)$/i', $key );
 	return (bool) apply_filters( 'ad_translate_bricks_key', (bool) $is, $key );
 }
 

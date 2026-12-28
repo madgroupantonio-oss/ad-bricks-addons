@@ -1,6 +1,6 @@
 <?php
 /**
- * Elemento "AD Scheda evento": le parti della pagina di un evento.
+ * Elemento "SupermegaYeah Scheda evento": le parti della pagina di un evento.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,11 +13,11 @@ class AD_Events_Element_Details extends \Bricks\Element {
 	public $icon     = 'ti-id-badge';
 
 	public function get_label() {
-		return __( 'AD Scheda evento', 'ad-bricks-addons' );
+		return __( 'SupermegaYeah Scheda evento', 'ad-bricks-addons' );
 	}
 
 	public function get_keywords() {
-		return array( 'evento', 'prenotazione', 'mappa', 'booking', 'map' );
+		return array( 'AD', 'SupermegaYeah', 'evento', 'prenotazione', 'mappa', 'booking', 'map' );
 	}
 
 	public function enqueue_scripts() {

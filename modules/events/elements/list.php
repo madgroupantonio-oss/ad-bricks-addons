@@ -1,6 +1,6 @@
 <?php
 /**
- * Elemento "AD Eventi": sei layout con filtri e pagine.
+ * Elemento "SupermegaYeah Eventi": sei layout con filtri e pagine.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,11 +13,11 @@ class AD_Events_Element_List extends \Bricks\Element {
 	public $icon     = 'ti-calendar';
 
 	public function get_label() {
-		return __( 'AD Eventi', 'ad-bricks-addons' );
+		return __( 'SupermegaYeah Eventi', 'ad-bricks-addons' );
 	}
 
 	public function get_keywords() {
-		return array( 'eventi', 'calendario', 'events', 'slider' );
+		return array( 'AD', 'SupermegaYeah', 'eventi', 'calendario', 'events', 'slider' );
 	}
 
 	public function enqueue_scripts() {

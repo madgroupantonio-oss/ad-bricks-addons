@@ -222,6 +222,17 @@ function ad_lang_menu_switcher( $items, $lang ) {
 		$drop  = ! empty( $set['dropdown'] ) || 'dropdown' === ( $set['layout'] ?? '' );
 		$langs = ad_lang_choices( ! empty( $set['hide_if_no_translation'] ) );
 		if ( count( $langs ) < 2 ) {
+			// Ai visitatori niente; a chi gestisce il sito si dice perché manca e dove rimediare.
+			foreach ( current_user_can( 'edit_theme_options' ) ? ad_lang_hidden() : array() as $slug => $one ) {
+				$new             = clone $item;
+				$new->ID         = $item->ID . '-' . $slug;
+				/* translators: %s: nome della lingua */
+				$new->title      = esc_html( sprintf( __( '%s: home non online', 'ad-bricks-addons' ), $one['name'] ) );
+				$new->attr_title = $one['text'] . ' ' . __( 'Questo avviso lo vedi solo tu.', 'ad-bricks-addons' );
+				$new->url        = $one['url'];
+				$new->menu_order = ++$order;
+				$out[]           = $new;
+			}
 			continue;
 		}
 		$label = function ( $one ) use ( $set ) {
@@ -440,7 +451,11 @@ function ad_lang_switcher( $set = array() ) {
 	}
 	$langs = ad_lang_on() ? ad_lang_choices( $on['solo_tradotte'] ) : array();
 	if ( count( $langs ) < 2 ) {
-		return '';
+		$why = '';
+		foreach ( ad_lang_on() && current_user_can( 'edit_theme_options' ) ? ad_lang_hidden() : array() as $one ) {
+			$why .= '<p>' . esc_html( $one['text'] ) . ' <a href="' . esc_url( $one['url'] ) . '">' . esc_html( $one['action'] ) . '</a></p>';
+		}
+		return $why ? '<div class="ad-lingue-why" style="padding:8px 12px;border:1px dashed currentColor;font-size:13px;line-height:1.5">' . $why . '<p>' . esc_html__( 'Questo avviso lo vedi solo tu.', 'ad-bricks-addons' ) . '</p></div>' : '';
 	}
 	$here  = $langs[ ad_lang_current() ] ?? reset( $langs );
 	$label = function ( $slug, $one ) use ( $on ) {

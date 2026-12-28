@@ -69,6 +69,7 @@ add_action(
 					'polylang' => 'polylang' === ad_lang_engine() && current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=mlang' ) : '',
 					'own'      => 'own' === ad_lang_engine() && current_user_can( 'manage_options' ),
 					'service'  => true,
+					'lang'     => (string) apply_filters( 'ad_admin_list_lang', '' ),
 				),
 				JSON_HEX_TAG | JSON_HEX_AMP
 			) . ';',

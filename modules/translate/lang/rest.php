@@ -53,6 +53,7 @@ function ad_lang_state() {
 	}
 	$options = ad_lang_options();
 	$langs   = array();
+	$hidden  = ad_lang_hidden();
 	foreach ( ad_lang_list() as $slug => $lang ) {
 		$langs[] = array(
 			'slug'   => $slug,
@@ -60,6 +61,7 @@ function ad_lang_state() {
 			'locale' => $lang['locale'],
 			'flag'   => $lang['flag'],
 			'rtl'    => $lang['rtl'],
+			'hidden' => $hidden[ $slug ] ?? null,
 			'home'   => function_exists( 'ad_lang_home' ) ? ad_lang_home( $slug ) : '',
 			'posts'  => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->term_relationships} r INNER JOIN {$wpdb->posts} p ON p.ID = r.object_id WHERE r.term_taxonomy_id = %d AND p.post_status NOT IN ('auto-draft', 'trash', 'inherit')", $lang['tt'] ) ),
 			'pack'   => 'en_US' === $lang['locale'] || in_array( $lang['locale'], get_available_languages(), true ),

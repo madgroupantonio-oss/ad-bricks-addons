@@ -29,12 +29,12 @@ function ad_addons_module_info() {
 		),
 		'gsap'        => array(
 			'label' => __( 'Animazioni GSAP', 'ad-bricks-addons' ),
-			'desc'  => __( 'Aggiunge il gruppo "AD Animazione" agli elementi di Bricks: scegli modello e valori dai menu, senza scrivere data-animate a mano.', 'ad-bricks-addons' ),
+			'desc'  => __( 'Aggiunge il gruppo "SupermegaYeah Animazione" agli elementi di Bricks: scegli modello e valori dai menu, senza scrivere data-animate a mano.', 'ad-bricks-addons' ),
 			'off'   => 'ad-gsap',
 		),
 		'text'        => array(
 			'label' => __( 'Testi animati', 'ad-bricks-addons' ),
-			'desc'  => __( 'Aggiunge il gruppo "AD Testo animato" a titoli e testi: lettere, parole, righe, macchina da scrivere, evidenziatore, scritta scorrevole.', 'ad-bricks-addons' ),
+			'desc'  => __( 'Aggiunge l\'elemento "SupermegaYeah Testo animato" e lo stesso gruppo su titoli e testi: lettere, parole, righe, macchina da scrivere, evidenziatore, scritta scorrevole.', 'ad-bricks-addons' ),
 			'off'   => 'ad-text',
 		),
 		'lenis'       => array(
@@ -52,7 +52,7 @@ function ad_addons_module_info() {
 		),
 		'scene'       => array(
 			'label' => __( 'Scene a livelli', 'ad-bricks-addons' ),
-			'desc'  => __( 'Composizioni animate con immagini, testi, SVG e forme su una linea del tempo. Le crei nel menu Scene con ogni tema; in Bricks c\'è anche l\'elemento "AD Scena".', 'ad-bricks-addons' ),
+			'desc'  => __( 'Composizioni animate con immagini, testi, SVG e forme su una linea del tempo. Le crei nel menu Scene con ogni tema; in Bricks c\'è anche l\'elemento "SupermegaYeah Scena".', 'ad-bricks-addons' ),
 			'off'   => 'ad-scene',
 		),
 		'translate'   => array(
@@ -177,6 +177,15 @@ function ad_addons_add_controls( $elements, $group_key, $title, $controls ) {
 		);
 	}
 }
+
+/** Nome del raccoglitore dei nostri elementi in Bricks, uguale per tutti i moduli. */
+add_filter(
+	'bricks/builder/i18n',
+	function ( $i18n ) {
+		$i18n['ad-addons'] = 'SupermegaYeah';
+		return $i18n;
+	}
+);
 
 /** Con la manutenzione va svuotata la cache di SiteGround, altrimenti si vedrebbero le pagine vecchie. */
 add_action(

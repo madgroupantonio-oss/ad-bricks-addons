@@ -29,7 +29,7 @@ export function Setup({ state, onDone }) {
   const save = () => {
     setBusy(true);
     setMessage(null);
-    call('/setup', { main, others: others.filter((o) => o !== main) }).then((d) => call('').then((fresh) => onDone(fresh, `Lingue pronte, Yeah!${missing(d.missing)}`)), (e) => { setBusy(false); fail(setMessage)(e); });
+    call('/setup', { main, others: others.filter((o) => o !== main) }).then((d) => call('').then((fresh) => onDone(fresh, `Lingue pronte, Yeah! Ora traduci e pubblica la home: senza, una lingua non compare nel selettore.${missing(d.missing)}`)), (e) => { setBusy(false); fail(setMessage)(e); });
   };
   return (
     <section className="ad-card">
@@ -112,7 +112,7 @@ export function Languages({ state, setState, setMessage }) {
         <div className="ad-line"><h2>Lingue</h2><button type="button" className="ad-btn" onClick={() => setEdit('new')}>Aggiungi una lingua</button></div>
         {state.langs.map((l, i) => (
           <div className="ad-line ad-item" key={l.slug}>
-            <div><strong><Flag base={state.flags} code={l.flag} /> {l.name}{l.slug === state.default ? ' · principale' : ''}</strong><small>{l.home ? <a href={l.home} target="_blank" rel="noreferrer">{l.home.replace(/^https?:\/\//, '')}</a> : l.slug} · {l.posts === 1 ? '1 contenuto' : `${l.posts} contenuti`}{l.pack ? '' : ' · mancano i file di WordPress per questa lingua'}</small></div>
+            <div><strong><Flag base={state.flags} code={l.flag} /> {l.name}{l.slug === state.default ? ' · principale' : ''}</strong><small>{l.home ? <a href={l.home} target="_blank" rel="noreferrer">{l.home.replace(/^https?:\/\//, '')}</a> : l.slug} · {l.posts === 1 ? '1 contenuto' : `${l.posts} contenuti`}{l.pack ? '' : ' · mancano i file di WordPress per questa lingua'}</small>{l.hidden ? <p className="ad-warn">{l.hidden.text} {l.hidden.url ? <a href={l.hidden.url}>{l.hidden.action}</a> : null}</p> : null}</div>
             <span>
               {i ? <button type="button" className="ad-link" disabled={!!busy} aria-label={`Sposta ${l.name} più in alto`} onClick={() => move(i, -1)}>Su</button> : null}
               {i < state.langs.length - 1 ? <button type="button" className="ad-link" disabled={!!busy} aria-label={`Sposta ${l.name} più in basso`} onClick={() => move(i, 1)}>Giù</button> : null}

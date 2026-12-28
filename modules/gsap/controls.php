@@ -1,6 +1,6 @@
 <?php
 /**
- * Controlli "AD Animazione" negli elementi di Bricks.
+ * Controlli "SupermegaYeah Animazione" negli elementi di Bricks.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,7 +17,7 @@ function ad_gsap_register_controls( $elements ) {
 		$elements,
 		'adFx',
 		function () {
-			return esc_html__( 'AD Animazione', 'ad-bricks-addons' );
+			return esc_html__( 'SupermegaYeah Animazione', 'ad-bricks-addons' );
 		},
 		'ad_gsap_controls'
 	);

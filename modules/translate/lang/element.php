@@ -1,6 +1,6 @@
 <?php
 /**
- * Elemento "AD Lingue" di Bricks: selettore della lingua.
+ * Elemento "SupermegaYeah Selettore lingua" di Bricks: selettore della lingua.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,11 +13,11 @@ class AD_Lang_Element extends \Bricks\Element {
 	public $icon     = 'ti-world';
 
 	public function get_label() {
-		return __( 'AD Lingue', 'ad-bricks-addons' );
+		return __( 'SupermegaYeah Selettore lingua', 'ad-bricks-addons' );
 	}
 
 	public function get_keywords() {
-		return array( 'lingua', 'lingue', 'language', 'switcher', 'traduzioni' );
+		return array( 'AD', 'SupermegaYeah', 'lingua', 'lingue', 'language', 'switcher', 'traduzioni' );
 	}
 
 	public function enqueue_scripts() {

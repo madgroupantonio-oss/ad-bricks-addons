@@ -1,6 +1,7 @@
 <?php
 /**
- * Modulo "Testi animati": gruppo "AD Testo animato" su titoli e testi.
+ * Modulo "Testi animati": gruppo "SupermegaYeah Testo animato" su titoli e testi.
+ * C'è anche come elemento a sé, già pronto da trascinare.
  * Il divisore di testo è nostro: la copia di GSAP di SNN non include SplitText.
  */
 
@@ -12,9 +13,19 @@ ad_addons_add_controls(
 	array( 'heading', 'text-basic', 'text', 'text-link', 'post-title' ),
 	'adText',
 	function () {
-		return esc_html__( 'AD Testo animato', 'ad-bricks-addons' );
+		return esc_html__( 'SupermegaYeah Testo animato', 'ad-bricks-addons' );
 	},
 	'ad_text_controls'
+);
+
+add_action(
+	'init',
+	function () {
+		if ( class_exists( '\Bricks\Elements' ) ) {
+			\Bricks\Elements::register_element( __DIR__ . '/element.php', 'ad-text', 'AD_Text_Element' );
+		}
+	},
+	11
 );
 
 function ad_text_effects() {

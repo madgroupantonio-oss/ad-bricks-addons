@@ -20,4 +20,4 @@ Per cambiare quando parte la scena, clicca fuori dai livelli: a destra compaiono
 
 Se cestini una scena, sparisce anche dalle pagine dove l'hai messa.
 
-In Bricks puoi costruirla nell'editor con **AD Scena**. Ogni elemento messo direttamente dentro è un livello, e i suoi tempi stanno nel gruppo **AD Livello**. **AD Scene in sequenza** contiene più scene e le alterna.
+In Bricks puoi costruirla nell'editor con **SupermegaYeah Scena**. Ogni elemento messo direttamente dentro è un livello, e i suoi tempi stanno nel gruppo **SupermegaYeah Livello**. **SupermegaYeah Scene in sequenza** contiene più scene e le alterna.

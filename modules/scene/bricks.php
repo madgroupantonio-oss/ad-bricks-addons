@@ -1,7 +1,7 @@
 <?php
 /**
- * Scene dentro Bricks: elementi "AD Scena" e "AD Scene in sequenza", e il gruppo
- * "AD Livello" sugli elementi che si mettono dentro una scena.
+ * Scene dentro Bricks: elementi "SupermegaYeah Scena" e "SupermegaYeah Scene in sequenza", e il gruppo
+ * "SupermegaYeah Livello" sugli elementi che si mettono dentro una scena.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -18,14 +18,6 @@ add_action(
 		\Bricks\Elements::register_element( __DIR__ . '/elements/scenes.php', 'ad-scenes', 'AD_Scenes_Element' );
 	},
 	11
-);
-
-add_filter(
-	'bricks/builder/i18n',
-	function ( $i18n ) {
-		$i18n['ad-addons'] = 'SupermegaYeah toolkit';
-		return $i18n;
-	}
 );
 
 /** Trasforma le opzioni di options.php in controlli di Bricks. */
@@ -92,7 +84,7 @@ function ad_scene_layer_controls() {
 			'tab'     => 'content',
 			'group'   => 'adLy',
 			'type'    => 'info',
-			'content' => esc_html__( 'Vale solo se l\'elemento sta direttamente dentro una "AD Scena".', 'ad-bricks-addons' ),
+			'content' => esc_html__( 'Vale solo se l\'elemento sta direttamente dentro una "SupermegaYeah Scena".', 'ad-bricks-addons' ),
 		),
 		'adLyPosX'  => $place( esc_html__( 'Da sinistra', 'ad-bricks-addons' ), '--ad-x', array( 'placeholder' => '0' ) ),
 		'adLyPosY'  => $place( esc_html__( 'Dall\'alto', 'ad-bricks-addons' ), '--ad-y', array( 'placeholder' => '0' ) ),
@@ -106,7 +98,7 @@ ad_addons_add_controls(
 	array( 'section', 'container', 'block', 'div', 'heading', 'text-basic', 'text', 'text-link', 'button', 'icon', 'image', 'video', 'svg', 'icon-box', 'list', 'divider', 'logo', 'form', 'counter', 'countdown', 'animated-typing', 'code', 'html', 'shortcode', 'template', 'social-icons', 'rating' ),
 	'adLy',
 	function () {
-		return esc_html__( 'AD Livello', 'ad-bricks-addons' );
+		return esc_html__( 'SupermegaYeah Livello', 'ad-bricks-addons' );
 	},
 	'ad_scene_layer_controls'
 );

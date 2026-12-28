@@ -165,7 +165,7 @@
     if (reduced || !window.gsap) return;
     if (window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
     document.querySelectorAll('[data-ad-fx]').forEach(function (el) {
-      try { start(el); } catch (e) { console.error('AD Animazione:', e); }
+      try { start(el); } catch (e) { console.error('SupermegaYeah Animazione:', e); }
     });
   }
 

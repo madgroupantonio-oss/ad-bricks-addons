@@ -326,7 +326,7 @@ function App() {
   if (!saved) return message ? <p role="alert" className="ad-error">{message.text}</p> : <p>Carico i contenuti…</p>;
 
   const q = search.trim().toLowerCase();
-  const visible = items.filter((i) => (!type || i.type === type)
+  const visible = items.filter((i) => (!type || i.type === type) && (!CONFIG.lang || i.lang === CONFIG.lang)
     && (!q || (i.name + ' ' + i.keyword + ' ' + i.title).toLowerCase().includes(q))
     && (!filter || (filter === 'nodesc' && !before.get(i.id).desc) || (filter === 'nokey' && !before.get(i.id).keyword) || (filter === 'notitle' && !before.get(i.id).title) || (filter === 'hidden' && i.noindex) || (['bad', 'warn', 'ok'].includes(filter) && stateOf(i.light) === filter) || (filter === 'old' && !stateOf(i.light))));
   const current = items.find((i) => i.id === open);

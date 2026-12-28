@@ -363,6 +363,43 @@ function ad_lang_live( $id, $lang ) {
 	return $post && 'publish' === $post->post_status ? $post : null;
 }
 
+/**
+ * Lingue che il selettore nasconde perché la loro home non è online: il link non porterebbe da nessuna parte.
+ *
+ * @return array codice => name, text (il perché), url e action (come rimediare; vuoti se chi guarda non può).
+ */
+function ad_lang_hidden() {
+	$front = 'own' === ad_lang_engine() && 'page' === get_option( 'show_on_front' ) ? (int) ad_lang_raw_option( 'page_on_front' ) : 0;
+	$out   = array();
+	foreach ( $front ? ad_lang_list() : array() as $slug => $lang ) {
+		if ( ad_lang_default() === $slug || ad_lang_live( $front, $slug ) ) {
+			continue;
+		}
+		$to   = ad_lang_get( $front, $slug );
+		$post = $to ? get_post( $to ) : null;
+		$post = $post && 'trash' !== $post->post_status ? $post : null;
+		$can  = current_user_can( 'edit_post', $post ? $post->ID : $front );
+		if ( $post ) {
+			/* translators: %s: nome della lingua */
+			$text   = sprintf( __( '%s non compare nel selettore: la sua home non è ancora pubblicata.', 'ad-bricks-addons' ), $lang['name'] );
+			$url    = admin_url( 'post.php?action=edit&post=' . $post->ID );
+			$action = __( 'Apri la home da pubblicare', 'ad-bricks-addons' );
+		} else {
+			/* translators: %s: nome della lingua */
+			$text   = sprintf( __( '%s non compare nel selettore: la home non è ancora tradotta.', 'ad-bricks-addons' ), $lang['name'] );
+			$url    = admin_url( 'post.php?action=edit&post=' . $front );
+			$action = __( 'Apri la home da tradurre', 'ad-bricks-addons' );
+		}
+		$out[ $slug ] = array(
+			'name'   => $lang['name'],
+			'text'   => $text,
+			'url'    => $can ? $url : '',
+			'action' => $can ? $action : '',
+		);
+	}
+	return $out;
+}
+
 /* ---------- Creare e cambiare lingue ---------- */
 
 /** Aggiunge o modifica una lingua. $old è il codice di quella da modificare. */
@@ -571,7 +608,9 @@ if ( 'own' === ad_lang_engine() ) {
 			$lang = $GLOBALS['ad_lang_new'] ?? '';
 			$lang = $lang ? $lang : ( $post->post_parent ? ad_lang_of( $post->post_parent ) : '' );
 			$lang = $lang ? $lang : ad_lang_editing();
-			ad_lang_set( $id, $lang ? $lang : ad_lang_default() );
+			// Chi sta lavorando solo sull'inglese crea pagine in inglese.
+			$lang = $lang || 'post-new.php' !== ( $GLOBALS['pagenow'] ?? '' ) ? $lang : ad_lang_admin_filter();
+			ad_lang_set( $id, isset( ad_lang_list()[ $lang ] ) ? $lang : ad_lang_default() );
 		},
 		1,
 		2

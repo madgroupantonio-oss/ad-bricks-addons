@@ -25,9 +25,9 @@ Se annulli o sposti una data, il plugin non avvisa chi ha prenotato: scrivi tu a
 
 In Bricks:
 
-- **AD Eventi** mostra l'elenco. Scegli layout, filtri per i visitatori, quali eventi e aspetto delle schede.
-- **AD Scheda evento** mostra le parti di un singolo evento, da usare nel modello della pagina evento.
-- **Query eventi**, tra i tipi di query, serve per costruire schede tue con i tag dinamici del gruppo "AD Eventi".
+- **SupermegaYeah Eventi** mostra l'elenco. Scegli layout, filtri per i visitatori, quali eventi e aspetto delle schede.
+- **SupermegaYeah Scheda evento** mostra le parti di un singolo evento, da usare nel modello della pagina evento.
+- **Query eventi**, tra i tipi di query, serve per costruire schede tue con i tag dinamici del gruppo "SupermegaYeah Eventi".
 
 Con altri temi incolla un codice nella pagina:
 

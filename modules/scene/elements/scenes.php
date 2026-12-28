@@ -1,6 +1,6 @@
 <?php
 /**
- * Elemento "AD Scene in sequenza": contiene più "AD Scena" e le alterna.
+ * Elemento "SupermegaYeah Scene in sequenza": contiene più "SupermegaYeah Scena" e le alterna.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,11 +14,11 @@ class AD_Scenes_Element extends \Bricks\Element {
 	public $nestable = true;
 
 	public function get_label() {
-		return __( 'AD Scene in sequenza', 'ad-bricks-addons' );
+		return __( 'SupermegaYeah Scene in sequenza', 'ad-bricks-addons' );
 	}
 
 	public function get_keywords() {
-		return array( 'scena', 'slider', 'slide', 'sequenza', 'carousel' );
+		return array( 'AD', 'SupermegaYeah', 'scena', 'slider', 'slide', 'sequenza', 'carousel' );
 	}
 
 	public function enqueue_scripts() {
@@ -28,7 +28,7 @@ class AD_Scenes_Element extends \Bricks\Element {
 	public function set_controls() {
 		$this->controls['adSqNote'] = array(
 			'type'    => 'info',
-			'content' => esc_html__( 'Metti qui dentro solo elementi "AD Scena". Ogni scena si anima, resta ferma il tempo scelto e lascia il posto alla prossima. Nell\'editor le vedi una sotto l\'altra.', 'ad-bricks-addons' ),
+			'content' => esc_html__( 'Metti qui dentro solo elementi "SupermegaYeah Scena". Ogni scena si anima, resta ferma il tempo scelto e lascia il posto alla prossima. Nell\'editor le vedi una sotto l\'altra.', 'ad-bricks-addons' ),
 		);
 		$this->controls            += ad_scene_bricks_controls( ad_scenes_options(), 'adSq' );
 		foreach ( array(

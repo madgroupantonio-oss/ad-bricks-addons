@@ -3,7 +3,7 @@
  * Modulo "Scena": composizioni a livelli con una linea del tempo.
  *
  * Con ogni tema: si creano nel pannello "Scene" e si inseriscono con [ad_scene id="1"].
- * In Bricks: elemento annidabile "AD Scena", dove ogni figlio è un livello.
+ * In Bricks: elemento annidabile "SupermegaYeah Scena", dove ogni figlio è un livello.
  * L'animazione è in scene.js e non usa GSAP.
  */
 

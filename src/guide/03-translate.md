@@ -9,9 +9,15 @@ Funziona con ogni tema e non serve Polylang. Se sul sito c'è già, leggi [Da Po
 1. In **SupermegaYeah toolkit > Pannello** accendi **Traduzioni** e premi Salva.
 2. Apri **SupermegaYeah toolkit > Traduzioni**: scegli la lingua principale, spunta le altre e premi **Crea le lingue**.
 3. Le pagine che hai già prendono la lingua principale e il loro indirizzo non cambia.
-4. Traduci per prima la home. Una lingua compare nel selettore quando la sua home è online.
+4. Traduci e pubblica per prima la home. Una lingua compare nel selettore solo quando la sua home è online: finché è in bozza i visitatori non vedono nulla, e a te un avviso dice quale pagina pubblicare.
 
 Se vuoi che un servizio traduca al posto tuo, scegline uno nella scheda **Traduzioni** del Pannello.
+
+### Vedere una lingua per volta
+
+Nella barra nera in alto, il menu con la bandiera (**Tutte le lingue**) sceglie cosa vedere negli elenchi: pagine, articoli, categorie, eventi e SEO. La scelta resta finché non la cambi, e vale solo per te. Le pagine nuove nascono nella lingua scelta.
+
+Gli stessi pulsanti, con il numero di contenuti, sono sopra ogni elenco. **Senza lingua** compare solo se c'è qualcosa da sistemare.
 
 ### Tradurre a mano
 
@@ -85,11 +91,13 @@ Le voci con un nome scritto da te si traducono nella scheda **Testi del sito**. 
 
 | Dove | Come |
 | --- | --- |
-| In un menu | Aspetto > Menu, riquadro **Selettore della lingua**. Se non lo vedi, accendilo in Impostazioni schermata |
-| In una pagina o in un tema a blocchi | Il blocco **Selettore della lingua** |
-| In Bricks | L'elemento **AD Lingue** |
-| In un'area widget | Il widget **Selettore della lingua** |
+| In un menu | Aspetto > Menu, riquadro **SupermegaYeah Selettore lingua**. Se non lo vedi, accendilo in Impostazioni schermata |
+| In una pagina o in un tema a blocchi | Il blocco **SupermegaYeah Selettore lingua** |
+| In Bricks | L'elemento **SupermegaYeah Selettore lingua** |
+| In un'area widget | Il widget **SupermegaYeah Selettore lingua** |
 | Ovunque | Il codice `[ad_lingue]` |
+
+Se non lo vedi sul sito, controlla in **Traduzioni > Lingue**: accanto a ogni lingua nascosta trovi il motivo e il link alla home da pubblicare. In Bricks l'elemento **Nav (nestable)** non usa i menu di WordPress: lì aggiungi l'elemento **SupermegaYeah Selettore lingua**.
 
 Puoi mostrare nomi, codici o bandiere, in fila o in un menu a tendina. Con il codice le opzioni si scrivono così: `[ad_lingue menu="1" bandiere="1"]`. Le altre sono `nomi`, `codici`, `senza_attuale` e `solo_tradotte`.
 

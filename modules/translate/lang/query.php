@@ -24,16 +24,45 @@ function ad_lang_asked( $value ) {
 	return $langs ? array_values( $langs ) : false;
 }
 
-/** Lingua scelta negli elenchi di WordPress, o quella del contenuto aperto nell'editor. */
+/**
+ * Lingua scelta per gli elenchi di chi amministra: vuota vuol dire tutte. La scelta resta da una schermata
+ * all'altra finché non si cambia. "none" sono i contenuti senza lingua, e vale solo per quella pagina.
+ */
 function ad_lang_admin_filter() {
-	$lang = isset( $_GET['ad_lang'] ) ? sanitize_key( $_GET['ad_lang'] ) : ''; // phpcs:ignore WordPress.Security
-	return isset( ad_lang_list()[ $lang ] ) ? $lang : '';
+	$list = ad_lang_list();
+	$lang = isset( $_GET['ad_lang'] ) && is_string( $_GET['ad_lang'] ) ? sanitize_key( $_GET['ad_lang'] ) : null; // phpcs:ignore WordPress.Security
+	if ( null !== $lang && ( 'none' === $lang || 'all' === $lang || isset( $list[ $lang ] ) ) ) {
+		return 'all' === $lang ? '' : $lang;
+	}
+	$lang = is_user_logged_in() ? (string) get_user_option( 'ad_lang_filter' ) : '';
+	return isset( $list[ $lang ] ) ? $lang : '';
 }
+
+/** Condizione SQL per gli elenchi: solo i contenuti della lingua, o solo quelli senza. */
+function ad_lang_only( $column, $lang, $tt = 'tt' ) {
+	global $wpdb;
+	$ids = 'none' === $lang ? wp_list_pluck( ad_lang_list(), $tt ) : array( ad_lang_list()[ $lang ][ $tt ] ?? 0 );
+	return " AND $column " . ( 'none' === $lang ? 'NOT IN' : 'IN' ) . " (SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN (" . implode( ',', array_map( 'intval', $ids ) ) . '))';
+}
+
+/** Elenchi di WordPress: qui la scelta è stretta, e i contenuti senza lingua si vedono solo a parte. */
+add_filter(
+	'posts_where',
+	function ( $where, $query ) {
+		global $pagenow, $wpdb;
+		if ( ! is_admin() || 'edit.php' !== $pagenow || ! $query->is_main_query() || ! ad_lang_on() || ! ad_lang_is_type( (string) $query->get( 'post_type' ) ) ) {
+			return $where;
+		}
+		$lang = ad_lang_admin_filter();
+		return $lang ? $where . ad_lang_only( "{$wpdb->posts}.ID", $lang ) : $where;
+	},
+	10,
+	2
+);
 
 add_action(
 	'pre_get_posts',
 	function ( $query ) {
-		global $pagenow;
 		if ( ! ad_lang_on() ) {
 			return;
 		}
@@ -45,8 +74,6 @@ add_action(
 		if ( null === $asked ) {
 			if ( ad_lang_front() && ! get_query_var( 'sitemap' ) ) {
 				$asked = array( ad_lang_current() );
-			} elseif ( 'edit.php' === $pagenow && $query->is_main_query() && ad_lang_admin_filter() ) {
-				$asked = array( ad_lang_admin_filter() );
 			} else {
 				return;
 			}
@@ -172,7 +199,12 @@ add_filter(
 			if ( ad_lang_front() ) {
 				$lang = get_query_var( 'sitemap' ) ? '' : ad_lang_current();
 			} else {
-				$lang = 'edit-tags.php' === $pagenow ? ad_lang_admin_filter() : ad_lang_editing();
+				if ( is_admin() && 'edit-tags.php' === $pagenow && ! wp_doing_ajax() ) {
+					$lang              = ad_lang_admin_filter();
+					$clauses['where'] .= $lang ? ad_lang_only( 't.term_id', $lang, 'tt_term' ) : '';
+					return $clauses;
+				}
+				$lang = ad_lang_editing();
 			}
 			$asked = $lang ? array( $lang ) : false;
 		}

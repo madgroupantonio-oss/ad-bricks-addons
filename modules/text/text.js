@@ -223,7 +223,7 @@
         // Senza animazione il testo resta com'è; solo la frase con le parole va completata.
         if (still) { if (c.fx === 'rotate') rotate(el, c, true); return; }
         effects[c.fx](el, c);
-      } catch (e) { console.error('AD Testo animato:', e); }
+      } catch (e) { console.error('SupermegaYeah Testo animato:', e); }
     });
   }
 

@@ -332,43 +332,156 @@ add_action(
 	3
 );
 
-/** Filtro per lingua sopra gli elenchi. */
+/* ---------- Una lingua per volta negli elenchi ---------- */
+
+/** La lingua scelta resta: si ricorda per ogni persona. */
 add_action(
-	'restrict_manage_posts',
-	function ( $type ) {
-		if ( ! ad_lang_is_type( $type ) ) {
-			return;
+	'admin_init',
+	function () {
+		$lang = isset( $_GET['ad_lang'] ) && is_string( $_GET['ad_lang'] ) ? sanitize_key( $_GET['ad_lang'] ) : ''; // phpcs:ignore WordPress.Security -- è solo una preferenza di chi guarda.
+		if ( ! wp_doing_ajax() && ad_lang_on() && ( 'all' === $lang || isset( ad_lang_list()[ $lang ] ) ) && (string) get_user_option( 'ad_lang_filter' ) !== $lang ) {
+			update_user_option( get_current_user_id(), 'ad_lang_filter', $lang );
 		}
-		$now = ad_lang_admin_filter();
-		echo '<label class="screen-reader-text" for="ad-lang-filter">' . esc_html__( 'Filtra per lingua', 'ad-bricks-addons' ) . '</label><select id="ad-lang-filter" name="ad_lang"><option value="">' . esc_html__( 'Tutte le lingue', 'ad-bricks-addons' ) . '</option>';
-		foreach ( ad_lang_list() as $slug => $lang ) {
-			echo '<option value="' . esc_attr( $slug ) . '"' . selected( $now, $slug, false ) . '>' . esc_html( $lang['name'] ) . '</option>';
-		}
-		echo '</select>';
 	}
 );
 
-/** Per le categorie il filtro è una fila di link. */
+/** Indirizzo della schermata aperta con un'altra lingua. */
+function ad_lang_filter_url( $lang ) {
+	$url = remove_query_arg( array( 'ad_lang', 'paged', 'message', 'deleted', 'trashed', 'untrashed', 'updated', 'ids', 'settings-updated' ) );
+	return add_query_arg( 'ad_lang', $lang, $url );
+}
+
+/** Scelta nella barra in alto, uguale in tutte le schermate. Nell'editor non serve: lì conta la lingua della pagina. */
 add_action(
-	'load-edit-tags.php',
-	function () {
-		$screen = get_current_screen();
-		if ( ! $screen || ! ad_lang_is_tax( $screen->taxonomy ) ) {
+	'admin_bar_menu',
+	function ( $bar ) {
+		global $pagenow;
+		if ( ! is_admin() || ! ad_lang_on() || ! current_user_can( 'edit_posts' ) || in_array( $pagenow, array( 'post.php', 'post-new.php', 'term.php', 'site-editor.php' ), true ) ) {
 			return;
 		}
-		add_filter(
-			'views_' . $screen->id,
-			function ( $views ) {
-				$now  = ad_lang_admin_filter();
-				$base = remove_query_arg( array( 'ad_lang', 'paged', 'message', 'deleted' ) );
-				$one  = fn( $slug, $name ) => '<a href="' . esc_url( $slug ? add_query_arg( 'ad_lang', $slug, $base ) : $base ) . '"' . ( $now === $slug ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $name ) . '</a>';
-				$views['ad_all'] = $one( '', __( 'Tutte le lingue', 'ad-bricks-addons' ) );
-				foreach ( ad_lang_list() as $slug => $lang ) {
-					$views[ 'ad_' . $slug ] = $one( $slug, $lang['name'] );
-				}
-				return $views;
-			}
+		$list = ad_lang_list();
+		$now  = ad_lang_admin_filter();
+		$name = isset( $list[ $now ] ) ? ad_lang_flag( $list[ $now ]['flag'] ) . ' ' . esc_html( $list[ $now ]['name'] ) : esc_html__( 'Tutte le lingue', 'ad-bricks-addons' );
+		$bar->add_node(
+			array(
+				'id'    => 'ad-lang',
+				'title' => '<span class="ab-icon dashicons dashicons-translation" aria-hidden="true"></span><span class="ab-label"><span class="screen-reader-text">' . esc_html__( 'Lingua degli elenchi:', 'ad-bricks-addons' ) . ' </span>' . $name . '</span>',
+				'href'  => esc_url( ad_lang_filter_url( $now && 'none' !== $now ? $now : 'all' ) ),
+				'meta'  => array( 'title' => __( 'Scegli quali lingue vedere negli elenchi', 'ad-bricks-addons' ) ),
+			)
 		);
+		foreach ( array( 'all' => null ) + $list as $slug => $lang ) {
+			$on = ( 'all' === $slug ? '' : $slug ) === $now;
+			$bar->add_node(
+				array(
+					'parent' => 'ad-lang',
+					'id'     => 'ad-lang-' . $slug,
+					'title'  => ( $lang ? ad_lang_flag( $lang['flag'] ) . ' ' . esc_html( $lang['name'] ) : esc_html__( 'Tutte le lingue', 'ad-bricks-addons' ) ) . ( $on ? ' <span aria-hidden="true">✓</span><span class="screen-reader-text">' . esc_html__( '(scelta)', 'ad-bricks-addons' ) . '</span>' : '' ),
+					'href'   => esc_url( ad_lang_filter_url( $slug ) ),
+				)
+			);
+		}
+	},
+	90
+);
+
+/** Fila di link sopra un elenco: tutte, una lingua, senza lingua. $counts è codice => numero. */
+function ad_lang_filter_row( $counts = null ) {
+	$now  = ad_lang_admin_filter();
+	$rows = array( '' => __( 'Tutte le lingue', 'ad-bricks-addons' ) ) + wp_list_pluck( ad_lang_list(), 'name' );
+	if ( ! empty( $counts['none'] ) || 'none' === $now ) {
+		$rows['none'] = __( 'Senza lingua', 'ad-bricks-addons' );
+	}
+	$out = '';
+	foreach ( $rows as $slug => $name ) {
+		$on   = (string) $slug === $now;
+		$out .= '<a href="' . esc_url( ad_lang_filter_url( '' === $slug ? 'all' : $slug ) ) . '"' . ( $on ? ' aria-current="page"' : '' ) . '>' . ( isset( ad_lang_list()[ $slug ] ) ? ad_lang_flag( ad_lang_list()[ $slug ]['flag'] ) . ' ' : '' ) . esc_html( $name ) . ( $counts ? ' <span>(' . esc_html( number_format_i18n( $counts[ $slug ] ?? 0 ) ) . ')</span>' : '' ) . '</a>';
+	}
+	echo '<style>.ad-lang-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px;clear:both}.ad-lang-row a{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid #8c959b;border-radius:16px;background:#fff;color:#12171a;font-size:13px;text-decoration:none}.ad-lang-row a:hover{border-color:#12171a}.ad-lang-row a[aria-current]{background:#12171a;border-color:#12171a;color:#fff}@media(max-width:782px){.ad-lang-row a{min-height:44px;border-radius:22px}}</style>';
+	echo '<nav class="ad-lang-row" aria-label="' . esc_attr__( 'Lingua degli elenchi', 'ad-bricks-addons' ) . '">' . $out . '</nav>'; // phpcs:ignore WordPress.Security.EscapeOutput -- già pulito.
+}
+
+/** Anche nelle schermate del plugin. */
+add_action( 'ad_admin_list_top', fn() => ad_lang_on() ? ad_lang_filter_row() : null );
+add_filter( 'ad_admin_list_lang', fn() => ad_lang_on() ? ad_lang_admin_filter() : '' );
+add_filter(
+	'ad_admin_list_where',
+	function ( $where, $column ) {
+		$lang = ad_lang_on() ? ad_lang_admin_filter() : '';
+		return $lang ? $where . ad_lang_only( $column, $lang ) : $where;
+	},
+	10,
+	2
+);
+
+/** Quanti contenuti ha ogni lingua, come li conta WordPress: senza cestino. */
+function ad_lang_count_posts( $type ) {
+	global $wpdb;
+	$all  = "FROM {$wpdb->posts} p WHERE p.post_type = %s AND p.post_status IN ('" . implode( "','", array_map( 'esc_sql', get_post_stati( array( 'show_in_admin_all_list' => true ) ) ) ) . "')";
+	$own  = current_user_can( get_post_type_object( $type )->cap->edit_others_posts ) ? '' : $wpdb->prepare( ' AND p.post_author = %d', get_current_user_id() );
+	$out  = array( '' => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) $all$own", $type ) ) );
+	foreach ( array_merge( array_keys( ad_lang_list() ), array( 'none' ) ) as $lang ) {
+		$out[ $lang ] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) $all$own", $type ) . ad_lang_only( 'p.ID', $lang ) );
+	}
+	return $out;
+}
+
+function ad_lang_count_terms( $tax ) {
+	global $wpdb;
+	$all = $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->term_taxonomy} t WHERE t.taxonomy = %s", $tax );
+	$out = array( '' => (int) $wpdb->get_var( $all ) );
+	foreach ( array_merge( array_keys( ad_lang_list() ), array( 'none' ) ) as $lang ) {
+		$out[ $lang ] = (int) $wpdb->get_var( $all . ad_lang_only( 't.term_id', $lang, 'tt_term' ) );
+	}
+	return $out;
+}
+
+add_action(
+	'current_screen',
+	function ( $screen ) {
+		if ( ! ad_lang_on() ) {
+			return;
+		}
+		if ( 'edit' === $screen->base && ad_lang_is_type( $screen->post_type ) ) {
+			$type = $screen->post_type;
+			// I numeri accanto a "Pubblicati" e "Bozze" seguono la lingua scelta.
+			add_filter(
+				'wp_count_posts',
+				function ( $counts, $of ) use ( $type ) {
+					global $wpdb;
+					$lang = ad_lang_admin_filter();
+					if ( ! $lang || $of !== $type ) {
+						return $counts;
+					}
+					$new = (object) array_fill_keys( array_keys( (array) $counts ), 0 );
+					foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT p.post_status, COUNT(*) AS num FROM {$wpdb->posts} p WHERE p.post_type = %s", $type ) . ad_lang_only( 'p.ID', $lang ) . ' GROUP BY p.post_status' ) as $row ) {
+						$new->{$row->post_status} = (int) $row->num;
+					}
+					return $new;
+				},
+				10,
+				2
+			);
+			add_filter(
+				'views_' . $screen->id,
+				function ( $views ) use ( $type ) {
+					ad_lang_filter_row( ad_lang_count_posts( $type ) );
+					if ( ad_lang_admin_filter() ) {
+						// WordPress conta "Miei" e "In evidenza" su tutte le lingue: meglio niente che un numero sbagliato.
+						unset( $views['mine'], $views['sticky'] );
+					}
+					return $views;
+				}
+			);
+		} elseif ( 'edit-tags' === $screen->base && ad_lang_is_tax( $screen->taxonomy ) ) {
+			add_filter(
+				'views_' . $screen->id,
+				function ( $views ) use ( $screen ) {
+					ad_lang_filter_row( ad_lang_count_terms( $screen->taxonomy ) );
+					return $views;
+				}
+			);
+		}
 	}
 );
 

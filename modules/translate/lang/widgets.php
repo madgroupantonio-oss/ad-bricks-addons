@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class AD_Lang_Widget extends WP_Widget {
 	public function __construct() {
-		parent::__construct( 'ad_lingue', __( 'Selettore della lingua', 'ad-bricks-addons' ), array( 'description' => __( 'I link alle altre lingue della pagina.', 'ad-bricks-addons' ) ) );
+		parent::__construct( 'ad_lingue', __( 'SupermegaYeah Selettore lingua', 'ad-bricks-addons' ), array( 'description' => __( 'I link alle altre lingue della pagina.', 'ad-bricks-addons' ) ) );
 	}
 
 	public function widget( $args, $instance ) {
@@ -92,7 +92,7 @@ add_action(
 			'ad-addons/lingue',
 			array(
 				'api_version'     => 3,
-				'title'           => __( 'Selettore della lingua', 'ad-bricks-addons' ),
+				'title'           => __( 'SupermegaYeah Selettore lingua', 'ad-bricks-addons' ),
 				'category'        => 'widgets',
 				'icon'            => 'translation',
 				'attributes'      => $attrs,
@@ -132,11 +132,19 @@ add_action(
 add_action(
 	'admin_head-nav-menus.php',
 	function () {
-		add_meta_box( 'ad-lingue-menu', __( 'Selettore della lingua', 'ad-bricks-addons' ), 'ad_lang_menu_box', 'nav-menus', 'side', 'low' );
+		add_meta_box( 'ad-lingue-menu', __( 'SupermegaYeah Selettore lingua', 'ad-bricks-addons' ), 'ad_lang_menu_box', 'nav-menus', 'side', 'low' );
 	}
 );
 
+/** Perché una lingua non si vedrà nel selettore. */
+function ad_lang_hidden_note() {
+	foreach ( ad_lang_hidden() as $one ) {
+		echo '<p class="description-wide" style="margin:10px 0;padding:8px 10px;background:#fdf1dc;color:#5c3a00">' . esc_html( $one['text'] ) . ( $one['url'] ? ' <a href="' . esc_url( $one['url'] ) . '">' . esc_html( $one['action'] ) . '</a>' : '' ) . '</p>';
+	}
+}
+
 function ad_lang_menu_box() {
+	ad_lang_hidden_note();
 	echo '<div id="posttype-ad-lingue" class="posttypediv"><div class="tabs-panel tabs-panel-active"><ul class="categorychecklist form-no-clear"><li><label class="menu-item-title"><input type="checkbox" class="menu-item-checkbox" name="menu-item[-1][menu-item-object-id]" value="-1"> ' . esc_html__( 'Lingue', 'ad-bricks-addons' ) . '</label>';
 	echo '<input type="hidden" class="menu-item-type" name="menu-item[-1][menu-item-type]" value="custom"><input type="hidden" class="menu-item-title" name="menu-item[-1][menu-item-title]" value="' . esc_attr__( 'Lingue', 'ad-bricks-addons' ) . '"><input type="hidden" class="menu-item-url" name="menu-item[-1][menu-item-url]" value="#pll_switcher"></li></ul></div>';
 	echo '<p class="button-controls"><span class="add-to-menu"><input type="submit" class="button submit-add-to-menu right" value="' . esc_attr__( 'Aggiungi al menu', 'ad-bricks-addons' ) . '" name="add-post-type-menu-item" id="submit-posttype-ad-lingue"><span class="spinner"></span></span></p></div>';
@@ -149,6 +157,7 @@ add_action(
 		if ( '#pll_switcher' !== $item->url ) {
 			return;
 		}
+		ad_lang_hidden_note();
 		$set   = get_post_meta( $id, '_pll_menu_item', true );
 		$set   = is_array( $set ) ? $set : array();
 		$name  = 'ad-lingue[' . (int) $id . ']';
