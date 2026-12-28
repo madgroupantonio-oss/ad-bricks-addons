@@ -83,6 +83,7 @@ function ad_scene_shortcode( $atts ) {
 	foreach ( array_slice( wp_parse_id_list( $atts['id'] ?? '' ), 0, 20 ) as $id ) {
 		$data = ad_scene_data( $id );
 		if ( $data ) {
+			$data = apply_filters( 'ad_scene_data', $data, $id );
 			$html[] = ad_scene_html( $data );
 		}
 	}

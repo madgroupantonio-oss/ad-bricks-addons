@@ -263,15 +263,16 @@ function ad_events_booked( $date_ids ) {
 	return $out;
 }
 
-/** La stessa data nelle altre lingue: i posti sono in comune. Senza Polylang è solo lei. */
+/** La stessa data nelle altre lingue: i posti sono in comune. Con una lingua sola è solo lei. */
 function ad_events_same_date( $date_id ) {
 	global $wpdb;
 	static $cache = array();
-	if ( isset( $cache[ $date_id ] ) || ! function_exists( 'pll_get_post_translations' ) ) {
+	$links = function_exists( 'ad_lang_links' ) ? 'ad_lang_links' : 'pll_get_post_translations';
+	if ( isset( $cache[ $date_id ] ) || ! function_exists( $links ) ) {
 		return $cache[ $date_id ] ?? array( (int) $date_id );
 	}
 	$row = ad_events_get_date( $date_id );
-	$ids = $row ? array_filter( array_map( 'absint', pll_get_post_translations( $row->event_id ) ) ) : array();
+	$ids = $row ? array_filter( array_map( 'absint', $links( $row->event_id ) ) ) : array();
 	$all = $ids ? array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . ad_events_table() . ' WHERE slot = %s AND event_id IN (' . implode( ',', $ids ) . ')', $row->slot ) ) ) : array();
 
 	$cache[ $date_id ] = array_values( array_unique( array_merge( array( (int) $date_id ), $all ) ) );
@@ -333,6 +334,7 @@ function ad_events_query( $args ) {
 		$ids = array();
 		foreach ( (array) $args['cats'] as $cat ) {
 			$term = get_term_by( is_numeric( $cat ) ? 'id' : 'slug', $cat, 'ad_event_cat' );
+			$term = apply_filters( 'ad_events_term', $term );
 			if ( $term ) {
 				$ids = array_merge( $ids, array( $term->term_id ), get_term_children( $term->term_id, 'ad_event_cat' ) );
 			}
@@ -365,13 +367,8 @@ function ad_events_query( $args ) {
 		$near    = 'future' === $args['scope'] ? 'd2.end_at >= %s AND d2.start_at < d.start_at' : 'd2.end_at < %s AND d2.start_at > d.start_at';
 		$where[] = $wpdb->prepare( "NOT EXISTS (SELECT 1 FROM $table d2 WHERE d2.event_id = d.event_id AND d2.status <> %s AND $near)", AD_EVENTS_REMOVED, $now );
 	}
-	// Con Polylang ogni lingua mostra solo i suoi eventi.
-	if ( function_exists( 'pll_current_language' ) && function_exists( 'pll_is_translated_post_type' ) && pll_is_translated_post_type( 'ad_event' ) ) {
-		$lang = (int) pll_current_language( 'term_taxonomy_id' );
-		if ( $lang ) {
-			$where[] = $wpdb->prepare( "EXISTS (SELECT 1 FROM {$wpdb->term_relationships} lr WHERE lr.object_id = p.ID AND lr.term_taxonomy_id = %d)", $lang );
-		}
-	}
+	// Con più lingue ognuna mostra solo i suoi eventi.
+	$where = apply_filters( 'ad_events_where', $where );
 
 	$sql    = "FROM $table d $join WHERE " . implode( ' AND ', $where );
 	$total  = max( 0, (int) $wpdb->get_var( "SELECT COUNT(*) $sql" ) - (int) $args['offset'] );

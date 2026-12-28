@@ -57,7 +57,7 @@ function ad_addons_module_info() {
 		),
 		'translate'   => array(
 			'label' => __( 'Traduzioni', 'ad-bricks-addons' ),
-			'desc'  => __( 'Traduce pagine, articoli, eventi, SEO e testi di Bricks e li mette in bozza da rivedere. Le lingue le gestisce Polylang, che è gratuito e va installato.', 'ad-bricks-addons' ),
+			'desc'  => __( 'Sito in più lingue: indirizzi come /en/, menu, selettore e segnali per Google. Traduce pagine, eventi, SEO e testi di Bricks e li mette in bozza da rivedere. Non serve Polylang.', 'ad-bricks-addons' ),
 		),
 		'maintenance' => array(
 			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),
@@ -96,6 +96,11 @@ function ad_addons_load_modules() {
 			require_once $file;
 		}
 	}
+}
+
+/** Home del sito senza lingua, uguale in tutte le pagine. */
+function ad_addons_home() {
+	return trailingslashit( get_option( 'home' ) );
 }
 
 /** Vero dentro l'editor di Bricks. Da usare da `wp` in poi. */

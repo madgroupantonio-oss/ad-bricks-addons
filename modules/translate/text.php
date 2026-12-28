@@ -16,7 +16,7 @@ const AD_TR_MARK   = '#(</?\d+/?>)#';
 
 /** Pezzi da non tradurre mai: codici tra parentesi quadre e tag dinamici di Bricks. */
 function ad_tr_protected() {
-	return '#\[/?[a-z][\w-]*(?:\s[^\]]*)?/?\]|\{[a-z_][^{}\s]*\}#i';
+	return '#\[/?[a-z][\w-]*(?:\s[^\]]*)?/?\]|\{[a-z_][^{}\s]*\}|%(?:\d+\$)?[sd](?!\p{L})#iu';
 }
 
 /** Vero se c'è qualcosa da tradurre: non solo numeri, segni, codici o indirizzi. */

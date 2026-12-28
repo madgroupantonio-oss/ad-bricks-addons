@@ -12,7 +12,7 @@ Il nome tecnico resta `ad-bricks-addons` (cartella, repository, impostazioni sal
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
 - `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
 - `scene`: composizioni a livelli animate, con editor proprio ed elementi per Bricks.
-- `translate`: traduzioni con Google, DeepL o AI, sopra Polylang.
+- `translate`: sito in più lingue (indirizzi, menu, selettore, hreflang) e traduzioni con Google, DeepL o AI. Dati compatibili con Polylang.
 - `maintenance`: modalità manutenzione.
 
 I moduli sono spenti di default. Si accendono da SupermegaYeah toolkit, nel menu di WordPress.

@@ -68,7 +68,7 @@ function ad_seo_path( $url ) {
 	$path = (string) wp_parse_url( preg_match( '#^https?://#i', $url ) ? $url : home_url( '/' . ltrim( $url, '/' ) ), PHP_URL_PATH );
 	$path = rawurldecode( $path );
 	// Un sito in sottocartella: il percorso si conta da lì.
-	$base = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+	$base = rtrim( (string) wp_parse_url( ad_addons_home(), PHP_URL_PATH ), '/' );
 	if ( $base && preg_match( '#^https?://#i', $url ) && 0 === strpos( $path . '/', $base . '/' ) ) {
 		$path = substr( $path, strlen( $base ) );
 	} elseif ( $base && 0 === strpos( $path, $base . '/' ) ) {
@@ -107,7 +107,7 @@ function ad_seo_redirect() {
 	}
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- solo confronto.
 	$request = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
-	$host    = preg_replace( '#^(https?://[^/]+).*#', '$1', home_url() );
+	$host    = preg_replace( '#^(https?://[^/]+).*#', '$1', untrailingslashit( ad_addons_home() ) );
 	$path    = ad_seo_path( $host . '/' . ltrim( $request, '/' ) );
 	$row     = ad_seo_find_redirect( $path );
 	if ( ! $row ) {
@@ -133,7 +133,7 @@ function ad_seo_redirect() {
 		return;
 	}
 	$target = preg_match( '#^https?://#i', $row->target ) ? $row->target : home_url( $row->target );
-	if ( ad_seo_path( $target ) === $path && 0 === strpos( $target, home_url() ) ) {
+	if ( ad_seo_path( $target ) === $path && 0 === strpos( $target, untrailingslashit( ad_addons_home() ) ) ) {
 		return; // Porterebbe a sé stesso.
 	}
 	$query = (string) wp_parse_url( $request, PHP_URL_QUERY );
@@ -155,7 +155,7 @@ function ad_seo_log_missing() {
 	}
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$request = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-	$host    = preg_replace( '#^(https?://[^/]+).*#', '$1', home_url() );
+	$host    = preg_replace( '#^(https?://[^/]+).*#', '$1', untrailingslashit( ad_addons_home() ) );
 	$path    = ad_seo_path( $host . '/' . ltrim( $request, '/' ) );
 	// I programmi che cercano punti deboli riempirebbero l'elenco di indirizzi inutili.
 	if ( '/' === $path || strlen( $path ) > 500 || preg_match( '#\.(php\d?|phtml|aspx?|jsp|cgi|env|git|sql|bak|zip|gz|rar|ya?ml|ini|log|map)\b|/\.|wp-(admin|login|content/plugins|includes|json)|xmlrpc|[<>"\'\\\\{}]#i', $path ) ) {
@@ -169,7 +169,7 @@ function ad_seo_log_missing() {
 		if ( false !== strpos( $from['path'] ?? '', '/wp-admin/' ) ) {
 			return; // È il controllo dei link del pannello.
 		}
-		$referrer = wp_parse_url( home_url(), PHP_URL_HOST ) === $from['host'] ? ( $from['path'] ?? '/' ) : $from['host'];
+		$referrer = wp_parse_url( untrailingslashit( ad_addons_home() ), PHP_URL_HOST ) === $from['host'] ? ( $from['path'] ?? '/' ) : $from['host'];
 	}
 	global $wpdb;
 	$table = ad_seo_table( 'missing' );
@@ -209,7 +209,7 @@ function ad_seo_save_redirect( $source, $target, $code = 301, $auto = 0, $id = 0
 		return new WP_Error( 'ad_redirect', $text, array( 'status' => 400 ) );
 	};
 	$source = trim( (string) $source );
-	$home   = wp_parse_url( home_url(), PHP_URL_HOST );
+	$home   = wp_parse_url( untrailingslashit( ad_addons_home() ), PHP_URL_HOST );
 	if ( '' === $source ) {
 		return $fail( __( 'Scrivi il vecchio indirizzo.', 'ad-bricks-addons' ) );
 	}
@@ -332,10 +332,10 @@ function ad_seo_move_url( $old, $new ) {
 	$wpdb->delete( $table, array( 'hash' => md5( $to ) ) );
 	// Chi puntava al vecchio indirizzo va dritto a quello nuovo, senza passaggi in mezzo.
 	$target = (string) wp_make_link_relative( $new );
-	$base   = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+	$base   = rtrim( (string) wp_parse_url( ad_addons_home(), PHP_URL_PATH ), '/' );
 	$target = $base ? substr( $target, strlen( $base ) ) : $target;
 	foreach ( $wpdb->get_results( "SELECT id, target FROM $table WHERE code <> 410 AND wild = 0" ) as $row ) {
-		if ( ( '/' === $row->target[0] || 0 === strpos( $row->target, home_url( '/' ) ) ) && ad_seo_path( $row->target ) === $from ) {
+		if ( ( '/' === $row->target[0] || 0 === strpos( $row->target, ad_addons_home() ) ) && ad_seo_path( $row->target ) === $from ) {
 			$wpdb->update( $table, array( 'target' => $target ), array( 'id' => $row->id ) );
 		}
 	}

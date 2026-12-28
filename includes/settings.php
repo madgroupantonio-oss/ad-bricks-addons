@@ -45,11 +45,11 @@ function ad_addons_fields( $all = false ) {
 function ad_addons_get( $key ) {
 	$opts = get_option( 'ad_addons_options', array() );
 	if ( is_array( $opts ) && array_key_exists( $key, $opts ) ) {
-		return $opts[ $key ];
+		return apply_filters( 'ad_addons_get', $opts[ $key ], $key );
 	}
 	foreach ( ad_addons_fields() as $field ) {
 		if ( $field['key'] === $key ) {
-			return $field['default'];
+			return apply_filters( 'ad_addons_get', $field['default'], $key );
 		}
 	}
 	return null;

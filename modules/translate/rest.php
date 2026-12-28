@@ -39,11 +39,11 @@ function ad_tr_register_routes() {
 /** Il contenuto originale, solo se è nella lingua principale. */
 function ad_tr_source( $id ) {
 	$post = get_post( $id );
-	return $post && isset( ad_tr_post_types()[ $post->post_type ] ) && pll_default_language() === pll_get_post_language( $id ) ? $post : null;
+	return $post && isset( ad_tr_post_types()[ $post->post_type ] ) && ad_lang_default() === ad_lang_of( $id ) ? $post : null;
 }
 
 function ad_tr_copy( $id, $lang ) {
-	$copy = pll_get_post( $id, $lang );
+	$copy = ad_lang_get( $id, $lang );
 	$post = $copy && (int) $copy !== (int) $id ? get_post( $copy ) : null;
 	return $post && 'trash' !== $post->post_status ? $post : null;
 }
@@ -65,7 +65,7 @@ function ad_tr_rest_list() {
 			'orderby'        => 'type title',
 			'order'          => 'ASC',
 			'no_found_rows'  => true,
-			'lang'           => pll_default_language(),
+			'lang'           => ad_lang_default(),
 		)
 	) : array();
 	$service = ad_tr_service();
@@ -73,27 +73,7 @@ function ad_tr_rest_list() {
 	foreach ( $types as $type ) {
 		$names[ $type->name ] = $type->labels->name;
 	}
-	$lost = 0;
-	foreach ( $types as $type ) {
-		$lost += count(
-			get_posts(
-				array(
-					'post_type'      => $type->name,
-					'post_status'    => array( 'publish', 'draft' ),
-					'posts_per_page' => 100,
-					'fields'         => 'ids',
-					'no_found_rows'  => true,
-					'lang'           => '',
-					'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery
-						array(
-							'taxonomy' => 'language',
-							'operator' => 'NOT EXISTS',
-						),
-					),
-				)
-			)
-		);
-	}
+	$lost = 'own' === ad_lang_engine() ? ad_lang_orphans() : ad_tr_lost( $types );
 	return array(
 		'langs'   => $targets,
 		'types'   => $names,
@@ -105,6 +85,28 @@ function ad_tr_rest_list() {
 		'limit'   => (int) ad_addons_get( 'translate_limit' ),
 		'lost'    => $lost,
 		'items'   => array_map( 'ad_tr_item', $posts ),
+	);
+}
+
+/** Con Polylang: contenuti ancora senza lingua. */
+function ad_tr_lost( $types ) {
+	return count(
+		get_posts(
+			array(
+				'post_type'      => array_keys( $types ),
+				'post_status'    => array( 'publish', 'draft' ),
+				'posts_per_page' => 100,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'lang'           => '',
+				'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+					array(
+						'taxonomy' => 'language',
+						'operator' => 'NOT EXISTS',
+					),
+				),
+			)
+		)
 	);
 }
 
@@ -248,17 +250,17 @@ function ad_tr_rest_run( $request ) {
 	);
 }
 
-/** Categorie nella lingua giusta; quelle non tradotte restano fuori e si possono aggiungere in Polylang. */
+/** Categorie nella lingua giusta; quelle non tradotte restano fuori. */
 function ad_tr_terms( $post, $copy_id, $lang ) {
 	foreach ( get_object_taxonomies( $post->post_type ) as $tax ) {
-		if ( in_array( $tax, array( 'language', 'post_translations' ), true ) ) {
+		if ( in_array( $tax, AD_LANG_TAXONOMIES, true ) ) {
 			continue;
 		}
 		$ids = wp_get_object_terms( $post->ID, $tax, array( 'fields' => 'ids' ) );
 		if ( is_wp_error( $ids ) || ! $ids ) {
 			continue;
 		}
-		if ( pll_is_translated_taxonomy( $tax ) ) {
+		if ( ad_lang_is_tax( $tax ) ) {
 			$ids = array_filter(
 				array_map(
 					function ( $term_id ) use ( $tax, $lang ) {
@@ -274,7 +276,7 @@ function ad_tr_terms( $post, $copy_id, $lang ) {
 
 /** Categoria tradotta: se manca la crea, con nome e descrizione tradotti. */
 function ad_tr_term( $term_id, $tax, $lang ) {
-	$found = pll_get_term( $term_id, $lang );
+	$found = ad_lang_get( $term_id, $lang, 'term' );
 	if ( $found ) {
 		return $found;
 	}
@@ -290,15 +292,15 @@ function ad_tr_term( $term_id, $tax, $lang ) {
 	if ( is_wp_error( $back ) ) {
 		return 0;
 	}
-	$new = pll_insert_term(
+	$new = ad_lang_insert_term(
 		wp_slash( $back[0] ),
 		$tax,
 		$lang,
 		array(
-			'description'  => wp_slash( $back[1] ?? '' ),
-			'parent'       => $term->parent ? ad_tr_term( $term->parent, $tax, $lang ) : 0,
-			'translations' => pll_get_term_translations( $term_id ),
-		)
+			'description' => wp_slash( $back[1] ?? '' ),
+			'parent'      => $term->parent ? ad_tr_term( $term->parent, $tax, $lang ) : 0,
+		),
+		ad_lang_links( $term_id, 'term' )
 	);
 	if ( is_wp_error( $new ) ) {
 		return 0;
@@ -362,9 +364,8 @@ function ad_tr_write( $post, $copy, $lang, $texts, $status ) {
 			'comment_status' => $post->comment_status,
 			'ping_status'    => $post->ping_status,
 			'post_password'  => $post->post_password,
-			'translations'   => pll_get_post_translations( $post->ID ),
 		);
-		$id = pll_insert_post( wp_slash( $fields ), $lang );
+		$id      = ad_lang_insert_post( wp_slash( $fields ), $lang, ad_lang_links( $post->ID ) );
 	}
 	if ( is_wp_error( $id ) || ! $id ) {
 		return is_wp_error( $id ) ? $id : ad_tr_error( __( 'Non riesco a salvare la traduzione.', 'ad-bricks-addons' ), 500 );

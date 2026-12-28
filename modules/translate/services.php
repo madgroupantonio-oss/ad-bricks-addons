@@ -87,7 +87,7 @@ function ad_tr_glossary( $lang ) {
 
 /** Dal nostro formato a quello dei servizi. $kept raccoglie i pezzi da rimettere al loro posto. */
 function ad_tr_encode( $text, $kind, $glossary, &$kept ) {
-	$protect = array( trim( ad_tr_protected(), '#i' ) );
+	$protect = array( trim( ad_tr_protected(), '#iu' ) );
 	foreach ( array_keys( $glossary ) as $word ) {
 		$protect[] = '(?<![\p{L}\p{N}])' . preg_quote( 'text' === $kind ? $word : htmlspecialchars( $word, ENT_NOQUOTES ), '#' ) . '(?![\p{L}\p{N}])';
 	}
@@ -216,7 +216,7 @@ function ad_tr_send( $service, $send, $locale ) {
 		return ad_tr_error( __( 'Hai raggiunto il massimo di caratteri di questo mese. Puoi alzarlo nelle impostazioni, ma controlla prima la quota gratuita del servizio.', 'ad-bricks-addons' ), 429, 'ad_translate_limit' );
 	}
 	$keys = array_keys( $send );
-	$back = call_user_func( $service['call'], array_values( $send ), pll_default_language( 'locale' ), $locale );
+	$back = call_user_func( $service['call'], array_values( $send ), ad_lang_list()[ ad_lang_default() ]['locale'], $locale );
 	if ( is_wp_error( $back ) ) {
 		return $back;
 	}

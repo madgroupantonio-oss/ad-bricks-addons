@@ -1,4 +1,5 @@
-// Pannello Traduzioni: stato di ogni contenuto per lingua, traduzione e revisione.
+// Pannello Traduzioni: stato di ogni contenuto per lingua, traduzione e revisione. Le lingue sono in langs.jsx.
+import { Setup, Languages, Menus, Strings, call } from './langs.jsx';
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
 const CONFIG = window.AD_TRANSLATE;
 const api = (path, data) => wp.apiFetch({ path: '/ad-addons/v1/translate' + path, ...(data ? { method: 'POST', data } : {}) });
@@ -62,7 +63,7 @@ function Review({ item, lang, name, onClose, onSaved }) {
   );
 }
 
-function App() {
+function Contents({ onService, toLanguages }) {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState(null);
   const [lang, setLang] = useState('');
@@ -73,7 +74,7 @@ function App() {
   const [open, setOpen] = useState(0);
   const [limit, setLimit] = useState(50);
   const stop = useRef(false);
-  useEffect(() => { api('').then((d) => { setData(d); setLang(Object.keys(d.langs)[0]); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message })); }, []);
+  useEffect(() => { api('').then((d) => { setData(d); setLang(Object.keys(d.langs)[0]); onService(d.service.ready); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message })); }, []);
   const put = (item, used) => setData((d) => ({ ...d, used: used === undefined ? d.used : used, items: d.items.map((i) => (i.id === item.id ? item : i)) }));
   const visible = useMemo(() => {
     if (!data) return [];
@@ -122,7 +123,7 @@ function App() {
   return (
     <div>
       {data.service.ready ? null : <p className="ad-warn">Manca la chiave per {data.service.name}. {CONFIG.settings ? <a href={CONFIG.settings}>Aggiungila nelle impostazioni</a> : 'La aggiunge un amministratore'}.</p>}
-      {data.lost ? <p className="ad-warn">{data.lost >= 100 ? 'Molti contenuti non hanno' : data.lost === 1 ? '1 contenuto non ha' : `${data.lost} contenuti non hanno`} ancora una lingua, quindi qui non compaiono. {CONFIG.polylang ? <a href={CONFIG.polylang}>Assegnala in Polylang</a> : null}</p> : null}
+      {data.lost ? <p className="ad-warn">{data.lost >= 100 ? 'Molti contenuti non hanno' : data.lost === 1 ? '1 contenuto non ha' : `${data.lost} contenuti non hanno`} ancora una lingua, quindi qui non {data.lost === 1 ? 'compare' : 'compaiono'}. {CONFIG.polylang ? <a href={CONFIG.polylang}>Assegnala in Polylang</a> : toLanguages ? <button type="button" className="ad-link" onClick={toLanguages}>Assegnala in Lingue</button> : null}</p> : null}
       <div className="ad-line ad-quota"><p>{data.service.name}: {num(data.used)}{data.limit ? ` di ${num(data.limit)}` : ''} caratteri usati questo mese da questo sito.</p>{CONFIG.settings ? <a href={CONFIG.settings}>Impostazioni e glossario</a> : null}</div>
       <div role="status" aria-live="polite">{message ? <p className={message.error ? 'ad-error' : 'ad-okay'}>{message.text}</p> : null}</div>
       {work ? <div className="ad-progress"><progress max={work.total} value={work.done} aria-label="Traduzione" /><span>{work.done + 1} di {work.total}: {work.name}</span><button type="button" className="ad-link" onClick={() => { stop.current = true; }}>Ferma</button></div> : null}
@@ -153,6 +154,33 @@ function App() {
         {visible.length > limit ? <button type="button" className="ad-btn" onClick={() => setLimit(limit + 50)}>Mostra altri ({visible.length - limit})</button> : null}
       </section>
       {current ? <Review key={open + lang} item={current} lang={lang} name={name} onClose={() => setOpen(0)} onSaved={(fresh, text) => { put(fresh); setOpen(0); setMessage({ text }); }} /> : null}
+    </div>
+  );
+}
+
+const TABS = { contenuti: 'Contenuti', lingue: 'Lingue', menu: 'Menu', testi: 'Testi del sito' };
+
+function App() {
+  const [state, setState] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [service, setService] = useState(CONFIG.service);
+  const [tab, setTab] = useState(() => (location.hash.slice(1) in TABS ? location.hash.slice(1) : 'contenuti'));
+  useEffect(() => { if (CONFIG.own) call('').then(setState, (e) => setMessage({ error: true, text: 'Impossibile leggere le lingue: ' + e.message })); }, []);
+  if (!CONFIG.own) return <Contents onService={setService} />;
+  const go = (key) => { setTab(key); setMessage(null); history.replaceState(null, '', '#' + key); window.scrollTo(0, 0); };
+  const note = <div role="status" aria-live="polite">{message ? <p className={message.error ? 'ad-error' : 'ad-okay'}>{message.text}</p> : null}</div>;
+  if (!state) return message ? note : <p>Carico le lingue…</p>;
+  if (state.langs.length < 2) {
+    return <div>{note}{state.langs.length ? <Languages state={state} setState={setState} setMessage={setMessage} /> : <Setup state={state} onDone={(d, text) => { setState(d); setMessage({ text }); setTab('lingue'); }} />}</div>;
+  }
+  return (
+    <div>
+      <nav className="ad-tabs" aria-label="Sezioni">{Object.entries(TABS).map(([k, name]) => <a key={k} href={'#' + k} aria-current={tab === k ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(k); }}>{name}</a>)}</nav>
+      {note}
+      {tab === 'contenuti' ? <Contents onService={setService} toLanguages={() => go('lingue')} /> : null}
+      {tab === 'lingue' ? <Languages state={state} setState={setState} setMessage={setMessage} /> : null}
+      {tab === 'menu' ? <Menus state={state} setState={setState} setMessage={setMessage} /> : null}
+      {tab === 'testi' ? <Strings state={state} service={service} setMessage={setMessage} /> : null}
     </div>
   );
 }

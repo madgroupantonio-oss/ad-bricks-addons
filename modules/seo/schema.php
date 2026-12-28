@@ -11,14 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 function ad_seo_schema( $post_id, $title, $desc, $canonical, $image ) {
 	$home  = home_url( '/' );
 	$graph = array(
-		ad_seo_schema_business( $home ),
+		ad_seo_schema_business( ad_addons_home() ),
 		array(
 			'@type'      => 'WebSite',
 			'@id'        => $home . '#website',
 			'url'        => $home,
 			'name'       => get_bloginfo( 'name', 'raw' ),
 			'inLanguage' => get_bloginfo( 'language' ),
-			'publisher'  => array( '@id' => $home . '#business' ),
+			'publisher'  => array( '@id' => ad_addons_home() . '#business' ),
 		),
 	);
 	if ( $canonical ) {
@@ -60,7 +60,7 @@ function ad_seo_schema( $post_id, $title, $desc, $canonical, $image ) {
 						'@type' => 'Person',
 						'name'  => get_the_author_meta( 'display_name', (int) get_post_field( 'post_author', $post_id ) ),
 					),
-					'publisher'        => array( '@id' => $home . '#business' ),
+					'publisher'        => array( '@id' => ad_addons_home() . '#business' ),
 					'mainEntityOfPage' => array( '@id' => $canonical . '#webpage' ),
 					'image'            => $image['url'] ?? '',
 				)
@@ -133,7 +133,7 @@ function ad_seo_schema_extra( $post_id, $desc, $canonical, $image, $home ) {
 		);
 	}
 	if ( 'Service' === $type ) {
-		$out['provider'] = array( '@id' => $home . '#business' );
+		$out['provider'] = array( '@id' => ad_addons_home() . '#business' );
 		if ( isset( $data['area'] ) ) {
 			$out['areaServed'] = array_map( 'trim', explode( ',', $data['area'] ) );
 		}

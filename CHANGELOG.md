@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## 0.11.0
+- Traduzioni: le lingue ora le gestisce il plugin, senza Polylang. Indirizzi in cartella o per dominio, home nella lingua del browser, hreflang, canonical, sitemap e redirect.
+- Traduzioni: un menu solo per tutte le lingue, con voci tradotte da sole. Selettore della lingua per menu, blocchi, widget, Bricks e codice.
+- Traduzioni: testi del sito, widget, scene ed email degli eventi in ogni lingua. Una sola libreria media, con testi alternativi per lingua.
+- Traduzioni: riquadro nell'editor, colonna e filtro negli elenchi, lingua assegnata a molti contenuti insieme, campi tenuti uguali tra le lingue.
+- Traduzioni: chi usa Polylang lo disattiva e ritrova tutto; il ritorno a Polylang resta possibile.
+- Eventi: chi prenota riceve risposta ed email nella lingua dell'evento.
+
 ## 0.10.0
 - Traduzioni: pagine, articoli, eventi, testi di Bricks, SEO, testi alternativi e categorie tradotti con Google, DeepL o un'AI, sopra Polylang gratuito. Ogni traduzione resta in bozza finché non la rileggi.
 - Traduzioni: quando cambi l'originale si traducono solo i testi nuovi, e le tue correzioni restano. Glossario e massimo di caratteri al mese.

@@ -71,8 +71,14 @@ function ad_event_is_bookable( $o ) {
 	return $o['can_book'];
 }
 
-/** Riceve il modulo. Pubblico e senza nonce: con la cache di pagina il nonce sarebbe scaduto. */
+/** Risponde nella lingua dell'evento. */
 function ad_events_rest_book( $request ) {
+	$row = ad_events_get_date( absint( is_scalar( $request['date'] ) ? $request['date'] : 0 ) );
+	return ad_events_in_language( $row ? $row->event_id : 0, fn() => ad_events_book( $request ) );
+}
+
+/** Riceve il modulo. Pubblico e senza nonce: con la cache di pagina il nonce sarebbe scaduto. */
+function ad_events_book( $request ) {
 	global $wpdb;
 	$get = function ( $key ) use ( $request ) {
 		$value = $request->get_param( $key );
@@ -208,8 +214,21 @@ function ad_events_owner_email() {
 	return $email ? $email : get_option( 'admin_email' );
 }
 
+/** Le email a chi prenota sono nella lingua dell'evento, quelle a te nella lingua principale. */
+function ad_events_in_language( $event_id, $callback ) {
+	if ( ! function_exists( 'ad_lang_in' ) || ! ad_lang_default() ) {
+		return $callback();
+	}
+	$lang = $event_id ? ad_lang_of( $event_id ) : '';
+	return ad_lang_in( $lang ? $lang : ad_lang_default(), $callback );
+}
+
 /** Invia conferma (mail) o promemoria (reminder) a chi ha prenotato. */
 function ad_events_mail_booking( $booking, $type ) {
+	return ad_events_in_language( $booking->event_id, fn() => ad_events_mail_guest( $booking, $type ) );
+}
+
+function ad_events_mail_guest( $booking, $type ) {
 	$row = ad_events_get_date( $booking->date_id );
 	if ( ! $row ) {
 		return false;
@@ -226,7 +245,7 @@ function ad_events_mail_booking( $booking, $type ) {
 		'{posti}'       => $booking->seats,
 		'{link_online}' => $o['link'],
 		'{calendario}'  => ad_event_ical_url( $o['id'] ),
-		'{annulla}'     => add_query_arg( 'ad_booking', $booking->token, home_url( '/' ) ),
+		'{annulla}'     => add_query_arg( 'ad_booking', $booking->token, apply_filters( 'ad_home_url', home_url( '/' ), $booking->event_id ) ),
 		'{sito}'        => $plain( get_bloginfo( 'name', 'raw' ) ),
 	);
 	$body  = array();
@@ -242,6 +261,10 @@ function ad_events_mail_booking( $booking, $type ) {
 }
 
 function ad_events_mail_owner( $booking, $cancelled ) {
+	ad_events_in_language( 0, fn() => ad_events_mail_to_owner( $booking, $cancelled ) );
+}
+
+function ad_events_mail_to_owner( $booking, $cancelled ) {
 	$row = ad_events_get_date( $booking->date_id );
 	$o   = $row ? ad_event_data( $row ) : null;
 	if ( ! $o ) {

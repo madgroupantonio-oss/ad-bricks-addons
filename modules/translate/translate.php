@@ -1,13 +1,26 @@
 <?php
 /**
- * Modulo "Traduzioni": traduce i contenuti con un servizio esterno e li salva come traduzioni di Polylang.
- * Polylang tiene lingue, indirizzi, menu, selettore e hreflang; qui ci sono solo i testi.
+ * Modulo "Traduzioni": lingue del sito (cartella lang/) e traduzione dei testi con un servizio esterno.
+ * Se è attivo Polylang le lingue le gestisce lui, e qui restano solo i testi.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/lang/data.php';
+require_once __DIR__ . '/lang/polylang.php';
+if ( 'own' === ad_lang_engine() ) {
+	if ( ad_lang_on() ) {
+		foreach ( array( 'url', 'query', 'front', 'widgets', 'admin' ) as $part ) {
+			require_once __DIR__ . "/lang/$part.php";
+		}
+		// Le funzioni pll_* solo nelle pagine del sito: altrove si può attivare Polylang, che definisce le sue.
+		if ( ad_lang_front() && ! wp_doing_ajax() && ! preg_match( '/wp-json|rest_route/', (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) && ! function_exists( 'pll_current_language' ) ) { // phpcs:ignore WordPress.Security
+			require_once __DIR__ . '/lang/pll.php';
+		}
+	}
+}
 require_once __DIR__ . '/front.php';
 if ( is_admin() ) {
 	require_once __DIR__ . '/admin.php';
@@ -16,30 +29,32 @@ add_action(
 	'rest_api_init',
 	function () {
 		require_once __DIR__ . '/rest.php';
+		require_once __DIR__ . '/lang/rest.php';
 		ad_tr_register_routes();
+		ad_lang_register_routes();
 	}
 );
 
-/** Polylang acceso, con una lingua principale e almeno un'altra. */
+/** Una lingua principale e almeno un'altra. */
 function ad_tr_ready() {
-	return function_exists( 'pll_insert_post' ) && pll_default_language() && count( pll_languages_list() ) > 1;
+	return ad_lang_default() && count( ad_lang_list() ) > 1;
 }
 
 /** Lingue di destinazione: codice => nome e locale. */
 function ad_tr_targets() {
 	$out = array();
-	foreach ( pll_languages_list( array( 'fields' => '' ) ) as $lang ) {
-		if ( pll_default_language() !== $lang->slug ) {
-			$out[ $lang->slug ] = array(
-				'name'   => $lang->name,
-				'locale' => $lang->locale,
+	foreach ( ad_lang_list() as $slug => $lang ) {
+		if ( ad_lang_default() !== $slug ) {
+			$out[ $slug ] = array(
+				'name'   => $lang['name'],
+				'locale' => $lang['locale'],
 			);
 		}
 	}
 	return $out;
 }
 
-/** Tipi di contenuto che Polylang traduce e che hanno un pannello. */
+/** Tipi di contenuto che si traducono e che hanno un pannello. */
 function ad_tr_post_types() {
 	$types = array_filter( get_post_types( array( 'show_ui' => true ), 'objects' ), 'ad_tr_is_type' );
 	unset( $types['attachment'] );
@@ -47,10 +62,10 @@ function ad_tr_post_types() {
 }
 
 function ad_tr_is_type( $type ) {
-	return pll_is_translated_post_type( $type->name ) && ! in_array( $type->name, array( 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part' ), true );
+	return ad_lang_is_type( $type->name ) && ! in_array( $type->name, array( 'wp_block', 'wp_navigation', 'wp_template', 'wp_template_part' ), true );
 }
 
-/** Gli eventi si traducono sempre; il resto si sceglie nelle impostazioni di Polylang. */
+/** Con Polylang gli eventi si traducono sempre; il resto si sceglie nelle sue impostazioni. */
 add_filter(
 	'pll_get_post_types',
 	function ( $types ) {
@@ -71,14 +86,14 @@ add_action( 'ad_event_changed', 'ad_tr_sync_event' );
 /** Riporta sulle traduzioni quello che non è testo: regole, orari, date spostate o annullate. */
 function ad_tr_sync_event( $event_id ) {
 	global $wpdb;
-	if ( ! ad_tr_ready() || pll_get_post_language( $event_id ) !== pll_default_language() ) {
+	if ( ! ad_tr_ready() || ad_lang_of( $event_id ) !== ad_lang_default() ) {
 		return;
 	}
 	$text = array( 'ad_event_place', 'ad_event_price' );
 	foreach ( ad_events_custom_fields() as $field ) {
 		$text[] = 'ad_event_x_' . $field['key'];
 	}
-	foreach ( pll_get_post_translations( $event_id ) as $copy ) {
+	foreach ( ad_lang_links( $event_id ) as $copy ) {
 		if ( (int) $copy === (int) $event_id ) {
 			continue;
 		}
@@ -106,3 +121,41 @@ function ad_tr_sync_event( $event_id ) {
 		clean_post_cache( $copy );
 	}
 }
+
+/** Elenco degli eventi: si tolgono quelli delle altre lingue. */
+add_filter(
+	'ad_events_where',
+	function ( $where ) {
+		global $wpdb;
+		$lang = ad_lang_current();
+		if ( ! $lang || ! ad_lang_is_type( 'ad_event' ) ) {
+			return $where;
+		}
+		if ( 'polylang' === ad_lang_engine() ) {
+			$where[] = $wpdb->prepare( "EXISTS (SELECT 1 FROM {$wpdb->term_relationships} lr WHERE lr.object_id = p.ID AND lr.term_taxonomy_id = %d)", (int) pll_current_language( 'term_taxonomy_id' ) );
+		} elseif ( ad_lang_others( $lang ) ) {
+			$where[] = "p.ID NOT IN (SELECT object_id FROM {$wpdb->term_relationships} WHERE term_taxonomy_id IN (" . implode( ',', array_map( 'intval', ad_lang_others( $lang ) ) ) . '))';
+		}
+		return $where;
+	}
+);
+
+/** Lingua di un contenuto, per gli altri moduli. */
+add_filter(
+	'ad_post_language',
+	function ( $lang, $post_id ) {
+		return ad_lang_default() ? ad_lang_of( $post_id ) : $lang;
+	},
+	10,
+	2
+);
+
+/** Una categoria scelta a mano in un elenco di eventi vale anche nelle altre lingue. */
+add_filter(
+	'ad_events_term',
+	function ( $term ) {
+		$to  = $term && ad_lang_current() ? ad_lang_get( $term->term_id, ad_lang_current(), 'term' ) : 0;
+		$new = $to ? get_term( $to, 'ad_event_cat' ) : null;
+		return $new instanceof WP_Term ? $new : $term;
+	}
+);

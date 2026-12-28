@@ -1,18 +1,23 @@
 ## Traduzioni
 
-Traduce pagine, articoli ed eventi con un servizio esterno e li mette in bozza, così li rileggi prima di pubblicarli. Traduce anche testi di Bricks, campi SEO, testi alternativi e categorie.
+Mette il sito in più lingue: indirizzi come `/en/`, menu, selettore della lingua e segnali per Google. Le traduzioni le scrivi tu, oppure le prepara un servizio esterno e il plugin le mette in bozza, così le rileggi prima di pubblicarle.
 
-Delle lingue si occupa **Polylang**, un plugin gratuito: indirizzi come `/en/`, menu, selettore della lingua e segnali per Google (hreflang).
+Funziona con ogni tema e non serve Polylang. Se sul sito c'è già, leggi [Da Polylang e ritorno](#translate-da-polylang-e-ritorno).
 
 ### Preparare il sito
 
-1. Installa e attiva **Polylang** da Plugin > Aggiungi nuovo.
-2. Nel menu Lingue di Polylang aggiungi prima la lingua del sito, poi le altre.
-3. Quando Polylang lo chiede, assegna la lingua principale ai contenuti che hai già. Quelli senza lingua non compaiono nel pannello.
-4. In **SupermegaYeah toolkit > Pannello** accendi **Traduzioni** e premi Salva.
-5. Nella scheda **Traduzioni** scegli il servizio e incolla la sua chiave.
+1. In **SupermegaYeah toolkit > Pannello** accendi **Traduzioni** e premi Salva.
+2. Apri **SupermegaYeah toolkit > Traduzioni**: scegli la lingua principale, spunta le altre e premi **Crea le lingue**.
+3. Le pagine che hai già prendono la lingua principale e il loro indirizzo non cambia.
+4. Traduci per prima la home. Una lingua compare nel selettore quando la sua home è online.
 
-Per tradurre anche testata, piè di pagina e altri modelli di Bricks, apri le impostazioni di Polylang e accendi i modelli tra i tipi di contenuto da tradurre.
+Se vuoi che un servizio traduca al posto tuo, scegline uno nella scheda **Traduzioni** del Pannello.
+
+### Tradurre a mano
+
+Nell'editor, a destra, c'è il riquadro **Lingua e traduzioni**. Con **Crea** apri una copia della pagina da riscrivere nell'altra lingua, già collegata all'originale. Se la traduzione esiste già, scegli il suo titolo dall'elenco e salva.
+
+La stessa cosa si fa dagli elenchi: nella colonna **Lingue** premi `+EN` per creare la versione inglese. Categorie e tag funzionano allo stesso modo. Per dare la lingua a molti contenuti insieme, selezionali e usa **Azioni di gruppo > Imposta lingua**.
 
 ### Scegliere il servizio
 
@@ -35,9 +40,9 @@ Quote e prezzi li decidono i servizi e possono cambiare: controllali sul loro si
 
 **Massimo di caratteri al mese** ferma le traduzioni prima di uscire dalla quota gratuita. Il conto vale per un sito solo: se usi la stessa chiave su più siti, dividi la quota tra loro.
 
-### Tradurre e pubblicare
+### Tradurre con il servizio
 
-1. Apri **SupermegaYeah toolkit > Traduzioni** e scegli la lingua.
+1. Apri **SupermegaYeah toolkit > Traduzioni**, scheda **Contenuti**, e scegli la lingua.
 2. Premi **Traduci** accanto a un contenuto, oppure traduci insieme tutti quelli che mancano. Prima di cominciare vedi quanti caratteri servono.
 3. Premi **Rivedi**: a sinistra c'è l'originale, a destra la traduzione da correggere.
 4. Premi **Salva e pubblica**, oppure **Salva bozza** se vuoi finire dopo.
@@ -53,7 +58,7 @@ Nei testi con link o grassetti trovi segni come `<1>` e `</1>`. Lasciali attorno
 | Online | La traduzione è pubblicata e aggiornata |
 | Originale cambiato | Hai modificato la pagina originale dopo la traduzione |
 | Novità da rivedere | I testi nuovi sono tradotti, ma la pagina online non cambia finché non salvi |
-| Scritta a mano | L'hai creata tu con Polylang: il plugin non la tocca |
+| Scritta a mano | L'hai creata tu: il plugin non la tocca |
 
 ### Quando cambi una pagina
 
@@ -70,12 +75,66 @@ La struttura della traduzione segue sempre l'originale. Se nella pagina tradotta
 
 Date, orari, stato e posti si cambiano nell'evento originale e passano da soli alle traduzioni. I posti sono in comune: chi prenota in inglese occupa un posto anche in italiano.
 
+### Menu
+
+Basta un menu solo. Nelle altre lingue ogni voce porta alla pagina tradotta e ne prende il titolo. Le pagine che non hanno ancora una traduzione online non compaiono.
+
+Le voci con un nome scritto da te si traducono nella scheda **Testi del sito**. Se per una lingua vuoi un menu diverso, creane uno in Aspetto > Menu e sceglilo in **Traduzioni > Menu**.
+
 ### Selettore della lingua
 
-Polylang lo aggiunge ai menu e come blocco. In qualunque punto della pagina puoi usare anche il codice `[ad_lingue]`.
+| Dove | Come |
+| --- | --- |
+| In un menu | Aspetto > Menu, riquadro **Selettore della lingua**. Se non lo vedi, accendilo in Impostazioni schermata |
+| In una pagina o in un tema a blocchi | Il blocco **Selettore della lingua** |
+| In Bricks | L'elemento **AD Lingue** |
+| In un'area widget | Il widget **Selettore della lingua** |
+| Ovunque | Il codice `[ad_lingue]` |
 
-### Cosa resta da fare a mano
+Puoi mostrare nomi, codici o bandiere, in fila o in un menu a tendina. Con il codice le opzioni si scrivono così: `[ad_lingue menu="1" bandiere="1"]`. Le altre sono `nomi`, `codici`, `senza_attuale` e `solo_tradotte`.
 
-- I menu: Polylang ne vuole uno per lingua.
-- Nome e motto del sito, che si traducono nella pagina delle stringhe di Polylang.
-- I testi dentro le Scene a livelli: crea una scena per ogni lingua.
+### Testi del sito
+
+Nella scheda **Testi del sito** traduci quello che non sta in una pagina: nome e motto, voci di menu, widget, email degli eventi, scene e scritte del plugin. Le scritte del plugin compaiono nell'elenco dopo che qualcuno le ha viste su una pagina tradotta.
+
+Un campo vuoto mostra il testo originale. Qui non ci sono bozze: quello che salvi è subito online.
+
+I testi alternativi delle immagini si traducono nella scheda di ogni immagine, e la libreria resta una sola. La biografia dell'autore si traduce nel suo profilo.
+
+### Indirizzi delle lingue
+
+In **Traduzioni > Lingue** scegli dove sta la lingua:
+
+- **In una cartella**, come `sito.it/en/`. È la scelta più semplice.
+- **In un dominio o sottodominio**, come `en.sito.it`. Prima il dominio deve già aprire questo stesso WordPress: lo prepara chi gestisce l'hosting. Al salvataggio il plugin controlla che risponda.
+
+**Apri la home nella lingua del browser** vale solo per la prima visita alla home. Se usi una cache delle pagine, escludi la home.
+
+> Cambiare gli indirizzi di un sito già su Google fa perdere posizioni per qualche tempo. Decidi all'inizio.
+
+### Campi uguali in tutte le lingue
+
+In **Da tenere uguale in tutte le lingue** scegli cosa cambia insieme: categorie, immagine in evidenza, ordine, data e altro. Per i campi personalizzati, per esempio un prezzo, scrivi i nomi uno per riga.
+
+### Cosa vedono i motori di ricerca
+
+Ogni pagina tradotta dichiara le altre versioni online (hreflang) e ha il suo canonical. La sitemap di WordPress contiene tutte le lingue. Se apri una pagina sotto la lingua sbagliata, il plugin porta all'indirizzo giusto.
+
+### Da Polylang e ritorno
+
+Lingue, collegamenti e testi si salvano negli stessi posti che usa Polylang, quindi non si converte nulla.
+
+- **Da Polylang a qui**: accendi Traduzioni e disattiva Polylang. Ritrovi lingue, traduzioni, menu e indirizzi. Finché Polylang è attivo le lingue le gestisce lui.
+- **Da qui a Polylang**: in **Traduzioni > Lingue** premi **Prepara il passaggio**, che crea un menu per ogni lingua, poi installa e attiva Polylang.
+
+Con WPML le lingue di questo modulo restano spente.
+
+### Se spegni il modulo
+
+Pagine e traduzioni restano nel sito, ma senza `/en/` negli indirizzi e tutte insieme negli elenchi. Nei menu il selettore diventa una voce che non porta da nessuna parte: toglila. Riaccendendo il modulo torna tutto come prima.
+
+### Cosa non fa
+
+- Non usa lo stesso indirizzo per due lingue, come `sito.it/contatti/` e `sito.it/en/contatti/`: la seconda pagina prende `contatti-2`, che puoi cambiare.
+- Non traduce le basi degli indirizzi: `/eventi/` resta `/en/eventi/`.
+- Non legge i file di configurazione scritti per WPML.
