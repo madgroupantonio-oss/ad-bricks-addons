@@ -42,7 +42,8 @@ add_action( 'admin_enqueue_scripts', 'ad_seo_enqueue_admin' );
 
 function ad_seo_enqueue_admin( $hook ) {
 	$screen  = get_current_screen();
-	$is_page = 'ad-addons_page_ad-seo' === $hook;
+	// WordPress mette all'inizio del nome il titolo del menu, che può cambiare: conta solo la fine.
+	$is_page = '_page_ad-seo' === substr( $hook, -12 );
 	$is_edit = in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && $screen && isset( ad_seo_post_types()[ $screen->post_type ] );
 	if ( ! $is_page && ! $is_edit ) {
 		return;

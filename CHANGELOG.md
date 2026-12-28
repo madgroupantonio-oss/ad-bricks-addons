@@ -1,5 +1,8 @@
 # Registro delle modifiche
 
+## 0.7.1
+- Corretto il pannello SEO, che con il nuovo nome del plugin restava vuoto.
+
 ## 0.7.0
 - Nuovo nome: SupermegaYeah toolkit. Cartella, impostazioni salvate e aggiornamenti restano gli stessi.
 - Scene a livelli: immagini, testi, SVG e forme su una linea del tempo, con ingresso, uscita, movimento continuo, profondità, disegno e trasformazione dei tracciati. Funzionano con ogni tema e senza GSAP.
