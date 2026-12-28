@@ -53,9 +53,11 @@ export function extract(doc, url) {
   const clean = (n) => n.textContent.replace(/\s+/g, ' ').trim();
   const text = blocks.length ? blocks.map(clean).filter(Boolean).join('\n') : clean(copy);
   const host = new URL(url).host;
-  const links = [...copy.querySelectorAll('a[href]')].map((a) => {
+  const linksIn = (node) => [...node.querySelectorAll('a[href]')].filter((a) => !a.closest('#wpadminbar')).map((a) => {
     try { return new URL(a.getAttribute('href'), url); } catch { return null; }
   }).filter((l) => l && /^http/.test(l.protocol));
+  const unique = (list) => [...new Set(list)];
+  const links = linksIn(copy);
   return {
     text,
     headings: [...copy.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => ({ level: +h.tagName[1], text: clean(h) })),
@@ -63,59 +65,133 @@ export function extract(doc, url) {
     // alt="" è corretto per le immagini decorative: si segnala solo quando l'attributo manca.
     images: [...copy.querySelectorAll('img')].map((i) => ({ src: i.getAttribute('src') || '', alt: i.getAttribute('alt') })),
     internal: links.filter((l) => l.host === host && l.pathname !== new URL(url).pathname).map((l) => l.origin + l.pathname),
-    external: links.filter((l) => l.host !== host).length,
+    external: links.filter((l) => l.host !== host).map((l) => l.origin + l.pathname + l.search),
+    // Tutti i link della pagina, menu compresi: servono a trovare quelli rotti e le pagine isolate.
+    everywhere: unique(linksIn(doc).map((l) => l.origin + l.pathname + l.search)),
+    paragraphs: [...copy.querySelectorAll('p')].map((p) => wordsOf(p.textContent).length),
   };
 }
 
-const check = (state, label, help) => ({ state, label, help });
+// Ogni controllo dice cosa fare; quando è a posto diventa un complimento.
+const check = (id, state, label, help) => ({ id, state, label, help });
+const some = (n, one, many) => (n === 1 ? one : many).replace('%d', n);
 
-export function analyzeSeo({ item, page, title, desc }) {
-  const out = [], key = item.keyword, words = wordsOf(page.text).length;
+export const TITLE_MAX = 580; // pixel in un risultato di Google su desktop
+export const DESC_MAX = 155;
+
+/** Controlli che dipendono solo dai campi: si aggiornano mentre scrivi. */
+export function analyzeFields({ item, title, desc, width, rivals = [] }) {
+  const out = [], key = (item.keyword || '').trim();
+  if (!key) out.push(check('key', 'warn', 'Scegli la frase chiave: è quella che le persone scrivono su Google per trovare questa pagina.'));
+  else {
+    out.push(rivals.length
+      ? check('key', 'bad', `Cambia frase chiave: la usa già "${rivals[0].name}", e le due pagine si fanno concorrenza.`)
+      : check('key', 'ok', 'Frase chiave tutta per questa pagina, Yeah!'));
+    out.push(hasWords(title, key) ? check('key-title', 'ok', 'Frase chiave nel titolo, Yeah!') : check('key-title', 'bad', 'Metti la frase chiave nel titolo, meglio se all\'inizio.'));
+  }
+  if (width) {
+    out.push(width > TITLE_MAX ? check('title', 'warn', 'Accorcia il titolo: su Google viene tagliato.')
+      : width < TITLE_MAX * 0.45 ? check('title', 'warn', 'Allunga il titolo: c\'è ancora spazio per dire cosa offre la pagina.')
+        : check('title', 'ok', 'Titolo della misura giusta, Yeah!'));
+  }
+  const long = (desc || '').length;
+  out.push(!long ? check('desc', 'bad', 'Scrivi la descrizione: senza, Google pesca un pezzo a caso della pagina.')
+    : long > DESC_MAX ? check('desc', 'warn', 'Accorcia la descrizione: la fine non si vede.')
+      : long < 70 ? check('desc', 'warn', 'Allunga la descrizione: hai spazio per convincere a cliccare.')
+        : check('desc', 'ok', 'Descrizione della misura giusta, Yeah!'));
+  if (key && long) out.push(hasWords(desc, key) ? check('key-desc', 'ok', 'Frase chiave nella descrizione, Yeah!') : check('key-desc', 'warn', 'Metti la frase chiave anche nella descrizione: Google la mostra in grassetto.'));
+  return out;
+}
+
+/** Controlli sulla pagina pubblicata. */
+export function analyzePage({ item, page }) {
+  const out = [], key = (item.keyword || '').trim(), words = wordsOf(page.text).length;
   const h1 = page.headings.filter((h) => h.level === 1);
   if (key) {
     const has = (text) => hasWords(text, key);
-    out.push(has(title) ? check('ok', 'La frase chiave è nel titolo') : check('bad', 'Manca la frase chiave nel titolo'));
-    out.push(has(desc) ? check('ok', 'La frase chiave è nella descrizione') : check('warn', 'Manca la frase chiave nella descrizione'));
-    out.push(h1.some((h) => has(h.text)) ? check('ok', 'La frase chiave è nel titolo principale della pagina (H1)') : check('warn', 'Manca la frase chiave nel titolo principale della pagina (H1)'));
-    out.push(has(page.firstParagraph) ? check('ok', 'La frase chiave è nel primo paragrafo') : check('warn', 'Manca la frase chiave nel primo paragrafo'));
+    if (h1.length) out.push(h1.some((h) => has(h.text)) ? check('key-h1', 'ok', 'Frase chiave nel titolo grande della pagina, Yeah!') : check('key-h1', 'warn', 'Metti la frase chiave nel titolo grande della pagina (H1).'));
+    out.push(has(page.firstParagraph) ? check('key-first', 'ok', 'Frase chiave già nelle prime righe, Yeah!') : check('key-first', 'warn', 'Usa la frase chiave nel primo paragrafo: chi arriva capisce subito di essere nel posto giusto.'));
     const slug = decodeURIComponent((item.url || '').replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''));
-    if (slug.length > 1) out.push(has(slug) ? check('ok', "La frase chiave è nell'indirizzo") : check('warn', "Manca la frase chiave nell'indirizzo", 'Se la pagina è già pubblicata, cambiarlo richiede un redirect.'));
+    if (slug.length > 1) out.push(has(slug) ? check('key-slug', 'ok', 'Frase chiave nell\'indirizzo, Yeah!') : check('key-slug', 'warn', 'Metti la frase chiave nell\'indirizzo della pagina.', 'Se la pagina è già pubblicata, il redirect dal vecchio indirizzo si crea da solo.'));
     const n = countPhrase(page.text, key), density = words ? (n * stems(key).length * 100) / words : 0;
-    if (!n) out.push(check('bad', 'La frase chiave non compare mai nel testo'));
-    else if (n > 2 && density > 4) out.push(check('warn', `La frase chiave si ripete troppo: ${n} volte su ${words} parole`));
-    else out.push(check('ok', `La frase chiave compare ${n} ${n === 1 ? 'volta' : 'volte'} nel testo`));
+    if (!n) out.push(check('key-text', 'bad', 'Usa la frase chiave nel testo: adesso non c\'è mai.'));
+    else if (n > 2 && density > 4) out.push(check('key-text', 'warn', `Togli qualche ripetizione della frase chiave: è ${n} volte su ${words} parole.`, 'Usa sinonimi e frasi correlate.'));
+    else out.push(check('key-text', 'ok', some(n, 'Frase chiave presente nel testo, Yeah!', 'Frase chiave usata %d volte, senza esagerare. Yeah!')));
+    const h2 = page.headings.filter((h) => h.level === 2);
+    if (h2.length) out.push(h2.some((h) => has(h.text) || (item.related || '').split(/[\n,]+/).some((r) => r.trim() && hasWords(h.text, r))) ? check('key-h2', 'ok', 'Frase chiave o una correlata anche nei sottotitoli, Yeah!') : check('key-h2', 'warn', 'Metti la frase chiave, o una correlata, in almeno un sottotitolo.'));
     const related = (item.related || '').split(/[\n,]+/).map((r) => r.trim()).filter(Boolean);
     const missing = related.filter((r) => !countPhrase(page.text, r));
-    if (related.length) out.push(missing.length ? check('warn', 'Correlate che non compaiono nel testo: ' + missing.join(', ')) : check('ok', 'Tutte le frasi correlate compaiono nel testo'));
-  } else {
-    out.push(check('warn', 'Scrivi una frase chiave per avere i controlli completi'));
+    if (related.length) out.push(missing.length ? check('related', 'warn', 'Usa nel testo anche: ' + missing.join(', ') + '.') : check('related', 'ok', 'Frasi correlate tutte nel testo, Yeah!'));
   }
-  out.push(h1.length === 1 ? check('ok', 'Un solo titolo principale (H1)') : check(h1.length ? 'warn' : 'bad', h1.length ? `Ci sono ${h1.length} titoli H1: ne basta uno` : 'Manca il titolo principale (H1)'));
+  out.push(h1.length === 1 ? check('h1', 'ok', 'Un solo titolo grande, Yeah!')
+    : h1.length ? check('h1', 'warn', `Tieni un solo titolo grande (H1): adesso sono ${h1.length}.`, 'Gli altri possono diventare H2.')
+      : check('h1', 'bad', 'Aggiungi il titolo grande della pagina (H1).'));
   const jump = page.headings.find((h, i) => i && h.level > page.headings[i - 1].level + 1);
-  if (jump) out.push(check('warn', `I titoli saltano un livello prima di "${jump.text.slice(0, 50)}"`));
-  const noAlt = page.images.filter((i) => i.alt === null).length, emptyAlt = page.images.filter((i) => i.alt === '').length;
+  if (page.headings.length > 1) out.push(jump ? check('levels', 'warn', `Sistema i livelli dei titoli: prima di "${jump.text.slice(0, 50)}" ne manca uno.`) : check('levels', 'ok', 'Titoli in ordine, senza salti. Yeah!'));
   if (page.images.length) {
-    out.push(noAlt ? check('bad', `${noAlt} ${noAlt === 1 ? 'immagine' : 'immagini'} senza testo alternativo`)
-      : emptyAlt ? check('warn', `${emptyAlt} ${emptyAlt === 1 ? 'immagine ha' : 'immagini hanno'} il testo alternativo vuoto`, 'Va bene solo se sono decorative.')
-        : check('ok', 'Tutte le immagini hanno un testo alternativo'));
+    const noAlt = page.images.filter((i) => i.alt === null).length, empty = page.images.filter((i) => i.alt === '').length;
+    out.push(noAlt ? check('alt', 'bad', some(noAlt, 'Descrivi l\'immagine senza testo alternativo.', 'Descrivi le %d immagini senza testo alternativo.'), 'Le trovi tutte nella scheda Immagini.')
+      : empty ? check('alt', 'warn', some(empty, 'Un\'immagine ha il testo alternativo vuoto: descrivila, se non è decorativa.', '%d immagini hanno il testo alternativo vuoto: descrivile, se non sono decorative.'))
+        : check('alt', 'ok', 'Tutte le immagini hanno la loro descrizione, Yeah!'));
   }
-  out.push(page.internal.length ? check('ok', `${page.internal.length} link verso altre pagine del sito`) : check('warn', 'Nessun link verso altre pagine del sito'));
-  out.push(words >= 300 ? check('ok', `${words} parole`) : check('warn', `Solo ${words} parole`, 'Per una pagina che deve farsi trovare conviene superare le 300.'));
+  out.push(page.internal.length ? check('internal', 'ok', some(new Set(page.internal).size, 'Vedo un link a un\'altra pagina del sito, Yeah!', 'Vedo link a %d pagine del sito, Yeah!')) : check('internal', 'warn', 'Collega almeno un\'altra pagina del sito.'));
+  out.push(page.external.length ? check('external', 'ok', 'Vedo link in uscita, Yeah!') : check('external', 'warn', 'Non ci sono link in uscita: aggiungine uno verso un sito autorevole.'));
+  out.push(words >= 300 ? check('words', 'ok', `${words} parole: c'è sostanza, Yeah!`) : check('words', 'warn', `Scrivi ancora un po': ci sono ${words} parole.`, 'Per una pagina che deve farsi trovare conviene superare le 300.'));
   return out;
 }
 
 export function analyzeReading(page) {
   const list = sentences(page.text), score = gulpease(page.text), out = [];
-  if (score === null) return { score, checks: [check('warn', "C'è troppo poco testo per misurare la leggibilità")] };
-  out.push(score >= 60 ? check('ok', `Leggibilità ${score} su 100: facile per chi ha la licenza media`)
-    : score >= 40 ? check('warn', `Leggibilità ${score} su 100: facile solo per chi ha il diploma`)
-      : check('bad', `Leggibilità ${score} su 100: difficile`));
+  if (score === null) return { score, checks: [check('ease', 'warn', 'Aggiungi del testo: è troppo poco per misurare la leggibilità.')] };
+  out.push(score >= 60 ? check('ease', 'ok', `Si legge in un attimo, Yeah! Leggibilità ${score} su 100.`)
+    : score >= 40 ? check('ease', 'warn', `Usa parole più corte e semplici. Leggibilità ${score} su 100: scorre solo per chi ha il diploma.`)
+      : check('ease', 'bad', `Semplifica il testo: è difficile. Leggibilità ${score} su 100.`));
   const long = list.filter((s) => wordsOf(s).length > 25);
   const share = Math.round((long.length * 100) / list.length);
-  out.push(share > 25 ? check('warn', `${share}% di frasi con più di 25 parole`, 'La più lunga: "' + long.sort((a, b) => b.length - a.length)[0].slice(0, 120) + '…"') : check('ok', 'Le frasi hanno una lunghezza giusta'));
-  const h2 = page.headings.filter((h) => h.level > 1).length;
-  if (wordsOf(page.text).length > 350 && !h2) out.push(check('warn', 'Il testo è lungo e non ha sottotitoli'));
+  out.push(share > 25 ? check('sentences', share > 50 ? 'bad' : 'warn', `Spezza le frasi lunghe: il ${share}% supera le 25 parole.`, 'La più lunga: "' + long.sort((a, b) => b.length - a.length)[0].slice(0, 120) + '…"') : check('sentences', 'ok', 'Frasi corte al punto giusto, Yeah!'));
+  const heavy = (page.paragraphs || []).filter((n) => n > 120).length;
+  if ((page.paragraphs || []).length) out.push(heavy ? check('paragraphs', 'warn', some(heavy, 'Dividi il paragrafo con più di 120 parole.', 'Dividi i %d paragrafi con più di 120 parole.')) : check('paragraphs', 'ok', 'Paragrafi ariosi, Yeah!'));
+  if (wordsOf(page.text).length > 350) out.push(page.headings.some((h) => h.level > 1) ? check('subheads', 'ok', 'I sottotitoli aiutano a orientarsi, Yeah!') : check('subheads', 'warn', 'Aggiungi qualche sottotitolo: il testo è lungo.'));
   return { score, checks: out };
+}
+
+/** Un solo semaforo da più controlli. Senza frase chiave il verde non arriva. */
+export function light(checks) {
+  if (!checks.length) return '';
+  const bad = checks.filter((c) => c.state === 'bad').length, warn = checks.filter((c) => c.state === 'warn').length;
+  const points = 1 - (bad + warn * 0.5) / checks.length;
+  if (bad > 2 || points < 0.5) return 'bad';
+  if (bad || points < 0.8 || checks.some((c) => c.id === 'key' && c.state !== 'ok')) return 'warn';
+  return 'ok';
+}
+
+export const cleanUrl = (url) => { try { const u = new URL(url); return (u.origin + decodeURIComponent(u.pathname)).replace(/\/+$/, '').toLowerCase(); } catch { return ''; } };
+
+/** Pagine che nessun'altra collega: del tutto, o solo dal menu e dal piè di pagina. */
+export function orphans(items, scans) {
+  const text = new Map(), any = new Map();
+  for (const [id, scan] of Object.entries(scans)) {
+    for (const [list, map] of [[scan.internal, text], [scan.links, any]]) {
+      for (const url of new Set((list || []).map(cleanUrl))) map.set(url, new Set([...(map.get(url) || []), id]));
+    }
+  }
+  const from = (map, item) => [...(map.get(cleanUrl(item.url)) || [])].some((id) => +id !== item.id);
+  return items.filter((i) => i.status === 'publish' && !i.noindex && !i.front && !from(text, i)).map((i) => ({ item: i, menu: from(any, i) }))
+    .sort((a, b) => a.menu - b.menu);
+}
+
+/** Link che rispondono con un errore, con le pagine dove si trovano. */
+export function brokenLinks(items, scans, results) {
+  const out = new Map();
+  for (const item of items) {
+    for (const url of (scans[item.id] || {}).links || []) {
+      const code = results[url];
+      if (code === undefined || (code >= 200 && code < 400)) continue;
+      if (!out.has(url)) out.set(url, { url, code, unsure: [401, 403, 405, 429, 503, 999].includes(code), pages: [] });
+      out.get(url).pages.push(item);
+    }
+  }
+  return [...out.values()].sort((a, b) => a.unsure - b.unsure || b.pages.length - a.pages.length);
 }
 
 // Pagine di cui il testo parla già, ma senza un link.

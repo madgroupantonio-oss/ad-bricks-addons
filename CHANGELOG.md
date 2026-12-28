@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## 0.8.0
+- SEO: due semafori per pagina, SEO e leggibilità, nella pagina, nell'elenco SEO e negli elenchi di WordPress.
+- SEO: ogni controllo dice cosa fare e diventa una spunta verde quando lo sistemi. Titolo, descrizione e frase chiave si aggiornano mentre scrivi. Nuovi controlli su link in uscita, sottotitoli e paragrafi.
+- SEO: "Analizza tutto" controlla tutte le pagine in una volta.
+- SEO: redirect, creati da soli quando cambia l'indirizzo di una pagina, ed elenco delle pagine non trovate senza dati dei visitatori.
+- SEO: testi alternativi in massa, validi anche per le pagine già scritte.
+- SEO: link rotti e pagine isolate.
+
 ## 0.7.1
 - Corretto il pannello SEO, che con il nuovo nome del plugin restava vuoto.
 

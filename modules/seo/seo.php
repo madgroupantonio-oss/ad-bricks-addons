@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/head.php';
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/files.php';
+require_once __DIR__ . '/scan.php';
+require_once __DIR__ . '/redirects.php';
+require_once __DIR__ . '/images.php';
 if ( is_admin() ) {
 	require_once __DIR__ . '/admin.php';
 }
@@ -45,17 +48,25 @@ function ad_seo_meta( $post_id, $field ) {
 }
 
 function ad_seo_save_meta( $post_id, $values ) {
+	$changed = false;
 	foreach ( ad_seo_meta_fields() as $field => $sanitize ) {
 		if ( ! array_key_exists( $field, $values ) || ! is_scalar( $values[ $field ] ) ) {
 			continue;
 		}
 		$value = $sanitize( (string) $values[ $field ] );
+		if ( ad_seo_meta( $post_id, $field ) === $value ) {
+			continue;
+		}
+		$changed = true;
 		if ( '' === $value ) {
 			delete_post_meta( $post_id, '_ad_seo_' . $field );
 		} else {
 			// update_post_meta toglie uno strato di barre inverse.
 			update_post_meta( $post_id, '_ad_seo_' . $field, wp_slash( $value ) );
 		}
+	}
+	if ( $changed ) {
+		ad_seo_scan_outdated( $post_id );
 	}
 }
 

@@ -1,12 +1,12 @@
 // Pannelli SEO: elenco con modifica in massa, e riquadro nella modifica di un contenuto.
-import { analyzeReading, analyzeSeo, conflicts, extract, stems, suggestLinks } from './analysis.js';
+import { analyzeFields, analyzePage, analyzeReading, conflicts, extract, light, stems, suggestLinks, TITLE_MAX, DESC_MAX } from './analysis.js';
+import { Images } from './images.jsx';
+import { Links } from './links.jsx';
+import { Redirects } from './redirects.jsx';
 
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
 const CONFIG = window.AD_SEO;
 const api = (path, data) => wp.apiFetch({ path: '/ad-addons/v1/seo' + path, ...(data ? { method: 'POST', data } : {}) });
-
-const TITLE_MAX = 580; // pixel in un risultato di Google su desktop
-const DESC_MAX = 155;
 
 const canvas = document.createElement('canvas').getContext('2d');
 function titleWidth(text) {
@@ -43,19 +43,28 @@ function Snippet({ title, desc, url }) {
   );
 }
 
+const STATES = { ok: 'verde', warn: 'arancione', bad: 'rosso', '': 'da analizzare' };
+export function Light({ state, label }) {
+  return <span className={'ad-light is-' + (state || 'none')}>{label}<small>{STATES[state || '']}</small></span>;
+}
+
+/** Prima le cose da fare, poi quelle a posto. Quelle appena sistemate si fanno notare. */
 function Checks({ list }) {
-  const words = { ok: 'Bene', warn: 'Da migliorare', bad: 'Problema' };
+  const known = useRef({});
+  const words = { ok: 'Fatto', warn: 'Da migliorare', bad: 'Da fare' };
   const order = { bad: 0, warn: 1, ok: 2 };
+  const won = (c) => c.state === 'ok' && known.current[c.id] && known.current[c.id] !== 'ok';
+  useEffect(() => { list.forEach((c) => { if (c.state !== 'ok' || !known.current[c.id]) known.current[c.id] = c.state; }); });
   return (
     <ul className="ad-checks">
       {[...list].sort((a, b) => order[a.state] - order[b.state]).map((c) => (
-        <li key={c.label} className={'is-' + c.state}><strong>{words[c.state]}</strong><span>{c.label}{c.help ? <small>{c.help}</small> : null}</span></li>
+        <li key={c.id} className={'is-' + c.state + (won(c) ? ' is-won' : '')}><i aria-hidden="true">{c.state === 'ok' ? '✓' : ''}</i><span><span className="screen-reader-text">{words[c.state]}: </span>{c.label}{c.help ? <small>{c.help}</small> : null}</span></li>
       ))}
     </ul>
   );
 }
 
-async function loadPage(item) {
+export async function loadPage(item) {
   // Stessa origine e utente collegato: funziona anche con le bozze.
   const response = await fetch(item.url, { credentials: 'same-origin', cache: 'no-store' });
   if (!response.ok) throw new Error('La pagina ha risposto con errore ' + response.status + '.');
@@ -63,42 +72,75 @@ async function loadPage(item) {
   return extract(doc, response.url);
 }
 
-function Analysis({ item, all }) {
+/** Salva l'esito, così i semafori compaiono anche negli elenchi. */
+export function saveScan(item, page, rivals) {
+  const seo = seoChecks(item, page, rivals), reading = analyzeReading(page).checks;
+  return api(`/${item.id}/scan`, {
+    s: light(seo), r: light(reading), todo: [...seo, ...reading].filter((c) => c.state !== 'ok').length,
+    internal: page.internal, links: page.everywhere,
+  });
+}
+function seoChecks(item, page, rivals) {
+  const title = item.title || item.autoTitle;
+  return [...analyzeFields({ item, title, desc: item.desc, width: titleWidth(title), rivals }), ...(page ? analyzePage({ item, page }) : [])];
+}
+export function rivalsOf(item, all) {
+  const own = stems(item.keyword || '').sort().join(' ');
+  return own ? all.filter((o) => o.id !== item.id && !o.noindex && stems(o.keyword || '').sort().join(' ') === own) : [];
+}
+
+function Analysis({ item, all, rivals, saved, onLight }) {
   const [page, setPage] = useState(null);
   const [state, setState] = useState('');
+  const fresh = item.status === 'auto-draft';
+  const latest = useRef();
+  latest.current = { item, rivals, saved };
   const run = () => {
     setState('loading');
-    loadPage(item).then((p) => { setPage(p); setState(''); }, (e) => setState(e.message || 'Impossibile leggere la pagina.'));
+    return loadPage(latest.current.item).then((p) => {
+      setPage(p);
+      setState('');
+      const now = latest.current;
+      // Il semaforo salvato deve parlare della pagina salvata, non di quella che stai scrivendo.
+      if (now.item.canEdit && same(now.item, now.saved)) saveScan(now.item, p, now.rivals).then((l) => onLight && onLight(l), () => {});
+    }, (e) => setState(e.message || 'Impossibile leggere la pagina.'));
   };
-  if (!page) {
-    return (
-      <div className="ad-seo-block">
-        <h3>Analisi della pagina</h3>
-        <p>Legge la pagina come la vedono i visitatori, compresi i contenuti di Bricks. Salva prima le modifiche.</p>
-        <button type="button" className="ad-btn" onClick={run} disabled={state === 'loading'}>{state === 'loading' ? 'Sto leggendo…' : 'Analizza'}</button>
-        {state && state !== 'loading' ? <p role="alert" className="ad-error">{state}</p> : null}
-      </div>
-    );
-  }
-  const seo = analyzeSeo({ item, page, title: item.title || item.autoTitle, desc: item.desc }), reading = analyzeReading(page), links = suggestLinks(item, page, all);
+  useEffect(() => { if (!fresh) run(); }, [saved]);
+  // Nell'editor di WordPress la pagina si salva senza ricaricare: a salvataggio finito si ricontrolla.
+  useEffect(() => {
+    const data = window.wp.data, post = data && data.select('core/edit-post');
+    if (!post || !post.isSavingMetaBoxes || !document.body.classList.contains('block-editor-page')) return undefined;
+    let busy = false;
+    return data.subscribe(() => {
+      const saving = post.isSavingMetaBoxes() || data.select('core/editor').isSavingPost();
+      if (busy && !saving) setTimeout(run, 300);
+      busy = saving && !data.select('core/editor').isAutosavingPost();
+    });
+  }, []);
+  const seo = seoChecks(item, page, rivals), reading = page ? analyzeReading(page) : null, links = page ? suggestLinks(item, page, all) : [];
+  const left = [...seo, ...(reading ? reading.checks : [])].filter((c) => c.state !== 'ok').length;
   return (
     <div className="ad-seo-block">
-      <h3>Frase chiave e struttura</h3>
+      <div className="ad-lights" role="status">
+        <Light state={page ? light(seo) : ''} label="SEO" /><Light state={reading ? light(reading.checks) : ''} label="Leggibilità" />
+        <strong>{!page ? (state === 'loading' ? 'Sto leggendo la pagina…' : '') : left ? `${left} ${left === 1 ? 'cosa' : 'cose'} da sistemare` : 'Tutto a posto, SupermegaYeah!'}</strong>
+      </div>
+      <h3>Cosa fare per la SEO</h3>
       <Checks list={seo} />
-      <h3>Leggibilità</h3>
-      <Checks list={reading.checks} />
+      {reading ? <><h3>Cosa fare per la leggibilità</h3><Checks list={reading.checks} /></> : null}
       {links.length ? <><h3>Link interni consigliati</h3><ul className="ad-links">{links.map((l) => <li key={l.item.id}>Il testo parla di “{l.phrase}”: collega <a href={l.item.url} target="_blank" rel="noreferrer">{l.item.name}</a></li>)}</ul></> : null}
-      <button type="button" className="ad-btn" onClick={run} disabled={state === 'loading'}>{state === 'loading' ? 'Sto leggendo…' : 'Ripeti l\'analisi'}</button>
+      {fresh ? <p>Salva la bozza per controllare anche testo, immagini e link.</p> : <>
+        <button type="button" className="ad-btn" onClick={run} disabled={state === 'loading'}>{state === 'loading' ? 'Sto leggendo…' : 'Ricontrolla la pagina'}</button>
+        <p>Titolo, descrizione e frase chiave si aggiornano mentre scrivi. Per testo, immagini e link salva la pagina e ricontrolla.</p>
+      </>}
+      {state && state !== 'loading' ? <p role="alert" className="ad-error">{state}</p> : null}
     </div>
   );
 }
 
-function Editor({ item, set, all, idPrefix, name }) {
+function Editor({ item, set, all, idPrefix, name, saved, onLight }) {
   const title = item.title || item.autoTitle;
-  const rivals = useMemo(() => {
-    const own = stems(item.keyword || '').sort().join(' ');
-    return own ? all.filter((o) => o.id !== item.id && !o.noindex && stems(o.keyword || '').sort().join(' ') === own) : [];
-  }, [item.keyword, all]);
+  const rivals = useMemo(() => rivalsOf(item, all), [item.keyword, all]);
   // Funzione e non componente: altrimenti il campo perde il cursore a ogni lettera.
   const field = (key, label, { help, after, area, type, placeholder } = {}) => {
     const id = idPrefix + key, props = {
@@ -140,7 +182,7 @@ function Editor({ item, set, all, idPrefix, name }) {
           <label htmlFor={idPrefix + 'noindex'}>Nascondi ai motori di ricerca</label>
         </div>
       </details>
-      <Analysis item={item} all={all} />
+      <Analysis item={item} all={all} rivals={rivals} saved={saved} onLight={onLight} />
     </div>
   );
 }
@@ -149,24 +191,27 @@ function Box({ initial }) {
   const [item, setItem] = useState(initial);
   const [all, setAll] = useState([]);
   useEffect(() => { api('').then(setAll, () => {}); }, []);
-  return <Editor item={item} all={all} idPrefix="ad-seo-field-" name set={(v) => setItem((i) => ({ ...i, ...v }))} />;
+  return <Editor item={item} all={all} idPrefix="ad-seo-field-" name saved={initial} set={(v) => setItem((i) => ({ ...i, ...v }))} />;
 }
 
 const FIELDS = ['title', 'desc', 'keyword', 'related', 'canonical', 'noindex', 'og_title', 'og_desc', 'og_image'];
 const pick = (item) => Object.fromEntries(FIELDS.map((f) => [f, item[f] || '']));
-const same = (a, b) => FIELDS.every((f) => (a[f] || '') === (b[f] || ''));
+const same = (a, b) => !!a && !!b && FIELDS.every((f) => (a[f] || '') === (b[f] || ''));
 
-function Dialog({ item, set, all, onClose, onSave, saving }) {
+function Dialog({ item, set, all, onClose, onSave, saving, saved, onLight }) {
   const ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
   return (
     <dialog ref={ref} className="ad-dialog" onClose={onClose} aria-label={'SEO di ' + item.name}>
       <header><h2>{item.name}</h2><button type="button" className="ad-btn" onClick={() => ref.current.close()}>Chiudi</button></header>
-      <Editor item={item} set={set} all={all} idPrefix="ad-dlg-" />
+      <Editor item={item} set={set} all={all} idPrefix="ad-dlg-" saved={saved} onLight={onLight} />
       <footer><button type="button" className="ad-btn ad-btn-primary" onClick={onSave} disabled={saving}>{saving ? 'Salvo…' : 'Salva'}</button></footer>
     </dialog>
   );
 }
+
+/** Il peggiore dei due semafori; vuoto se l'analisi manca o è vecchia. */
+const stateOf = (l) => (!l || l.old ? '' : ['bad', 'warn', 'ok'].find((s) => l.s === s || l.r === s) || '');
 
 function App() {
   const [saved, setSaved] = useState(null);
@@ -179,6 +224,9 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [limit, setLimit] = useState(50);
+  const [scan, setScan] = useState(null);
+  const stop = useRef(false);
+  const [redirect, setRedirect] = useState('');
 
   const load = () => api('').then((list) => { setSaved(list); setItems(list); }, (e) => setMessage({ error: true, text: 'Impossibile leggere i contenuti: ' + e.message }));
   useEffect(() => { load(); }, []);
@@ -206,7 +254,27 @@ function App() {
     setItems(merge);
     setSaving(false);
     setMessage(failed.length ? { error: true, text: 'Non salvati: ' + failed.join(', ') } : { text: done.length === 1 ? 'Modifica salvata.' : `${done.length} contenuti salvati.` });
+    if (done.length > 1) analyze(done.filter((i) => i.canEdit));
     return !failed.length;
+  };
+  const setLight = (id, l) => { const put = (list) => list.map((i) => (i.id === id ? { ...i, light: l } : i)); setSaved(put); setItems(put); };
+  /** Legge le pagine una dopo l'altra, tre alla volta, e salva semafori e link. */
+  const analyze = async (list) => {
+    const queue = [...list], failed = [];
+    stop.current = false;
+    let done = 0;
+    setMessage(null);
+    setScan({ done, total: list.length });
+    const work = async () => {
+      while (queue.length && !stop.current) {
+        const item = queue.shift();
+        try { setLight(item.id, await saveScan(item, await loadPage(item), rivalsOf(item, saved))); } catch { failed.push(item.name); }
+        setScan({ done: ++done, total: list.length });
+      }
+    };
+    await Promise.all([work(), work(), work()]);
+    setScan(null);
+    setMessage(failed.length ? { error: true, text: 'Pagine che non si aprono: ' + failed.slice(0, 10).join(', ') + (failed.length > 10 ? ` e altre ${failed.length - 10}` : '') + '.' } : { text: stop.current ? 'Analisi fermata.' : 'Analisi finita, Yeah!' });
   };
   const runImport = async () => {
     if (!confirm('Copio titoli, descrizioni e frasi chiave da Yoast, Rank Math e SNN nei campi ancora vuoti. I dati originali restano dove sono. Procedo?')) return;
@@ -222,7 +290,7 @@ function App() {
   const q = search.trim().toLowerCase();
   const visible = items.filter((i) => (!type || i.type === type)
     && (!q || (i.name + ' ' + i.keyword + ' ' + i.title).toLowerCase().includes(q))
-    && (!filter || (filter === 'nodesc' && !before.get(i.id).desc) || (filter === 'nokey' && !before.get(i.id).keyword) || (filter === 'notitle' && !before.get(i.id).title) || (filter === 'hidden' && i.noindex)));
+    && (!filter || (filter === 'nodesc' && !before.get(i.id).desc) || (filter === 'nokey' && !before.get(i.id).keyword) || (filter === 'notitle' && !before.get(i.id).title) || (filter === 'hidden' && i.noindex) || (['bad', 'warn', 'ok'].includes(filter) && stateOf(i.light) === filter) || (filter === 'old' && !stateOf(i.light))));
   const current = items.find((i) => i.id === open);
 
   return (
@@ -230,11 +298,17 @@ function App() {
       <nav className="ad-tabs" aria-label="Sezioni SEO">
         <button type="button" aria-current={tab === 'list' ? 'page' : undefined} onClick={() => setTab('list')}>Tutti i contenuti</button>
         <button type="button" aria-current={tab === 'conflicts' ? 'page' : undefined} onClick={() => setTab('conflicts')}>Cannibalizzazione{groups.length ? ` (${groups.length})` : ''}</button>
+        {[['links', 'Link'], ['images', 'Immagini'], ...(CONFIG.canImport ? [['redirects', 'Redirect e 404']] : [])].map(([k, text]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setRedirect(''); setMessage(null); }}>{text}</button>)}
         {CONFIG.settings ? <a href={CONFIG.settings}>Impostazioni</a> : null}
       </nav>
       <div role="status" aria-live="polite">{message ? <p className={message.error ? 'ad-error' : 'ad-okay'}>{message.text}</p> : null}</div>
 
-      {tab === 'conflicts' ? (
+      {scan ? <div className="ad-progress"><progress max={scan.total} value={scan.done} aria-label="Analisi delle pagine" /><span>{scan.done} di {scan.total} pagine</span><button type="button" className="ad-link" onClick={() => { stop.current = true; }}>Ferma</button></div> : null}
+
+      {tab === 'links' ? <Links items={saved} scanning={!!scan} onScan={analyze} onRedirect={CONFIG.canImport ? (path) => { setRedirect(path); setTab('redirects'); } : null} onOpen={setOpen} />
+        : tab === 'images' ? <Images />
+        : tab === 'redirects' ? <Redirects items={saved} start={redirect} />
+        : tab === 'conflicts' ? (
         <section className="ad-card">
           <h2>Pagine che si fanno concorrenza</h2>
           <p>Più pagine con la stessa frase chiave confondono Google, che ne sceglie una al posto tuo. Dai a ognuna una frase diversa, oppure uniscile.</p>
@@ -250,7 +324,8 @@ function App() {
           <div className="ad-filters">
             <label>Cerca<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
             <label>Tipo<select value={type} onChange={(e) => setType(e.target.value)}><option value="">Tutti</option>{Object.entries(CONFIG.types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Mostra<select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">Tutto</option><option value="nokey">Senza frase chiave</option><option value="notitle">Senza titolo scritto</option><option value="nodesc">Senza descrizione</option><option value="hidden">Nascosti ai motori</option></select></label>
+            <label>Mostra<select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">Tutto</option><option value="nokey">Senza frase chiave</option><option value="notitle">Senza titolo scritto</option><option value="nodesc">Senza descrizione</option><option value="hidden">Nascosti ai motori</option><option value="bad">Con semaforo rosso</option><option value="warn">Con semaforo arancione</option><option value="ok">Tutti verdi</option><option value="old">Da analizzare</option></select></label>
+            <button type="button" className="ad-btn" disabled={!!scan || !!changed.length} onClick={() => analyze(visible.filter((i) => i.canEdit))}>{visible.length === items.length ? 'Analizza tutto' : `Analizza ${visible.length === 1 ? 'questo' : 'questi ' + visible.length}`}</button>
             {CONFIG.canImport ? <button type="button" className="ad-btn" onClick={runImport}>Copia da Yoast, Rank Math o SNN</button> : null}
           </div>
           <div className="ad-card ad-bulk">
@@ -258,7 +333,7 @@ function App() {
               <thead><tr><th>Contenuto</th><th>Frase chiave</th><th>Titolo</th><th>Descrizione</th></tr></thead>
               <tbody>{visible.slice(0, limit).map((i) => (
                 <tr key={i.id} className={same(i, before.get(i.id)) ? '' : 'is-changed'}>
-                  <th scope="row"><button type="button" className="ad-link" onClick={() => setOpen(i.id)}>{i.name || '(senza titolo)'}</button><small>{CONFIG.types[i.type]}{i.status === 'publish' ? '' : ' · bozza'}{i.noindex ? ' · nascosto' : ''}</small></th>
+                  <th scope="row"><button type="button" className="ad-link" onClick={() => setOpen(i.id)}>{i.name || '(senza titolo)'}</button><small>{CONFIG.types[i.type]}{i.status === 'publish' ? '' : ' · bozza'}{i.noindex ? ' · nascosto' : ''}</small><Light state={i.light && !i.light.old ? i.light.s : ''} label="SEO" /><Light state={i.light && !i.light.old ? i.light.r : ''} label="Leggibilità" /></th>
                   <td data-label="Frase chiave"><input type="text" aria-label={'Frase chiave di ' + i.name} value={i.keyword} disabled={!i.canEdit} onChange={(e) => set(i.id, { keyword: e.target.value })} /></td>
                   <td data-label="Titolo"><textarea rows="2" aria-label={'Titolo di ' + i.name} value={i.title} placeholder={i.autoTitle} disabled={!i.canEdit} onChange={(e) => set(i.id, { title: e.target.value.replace(/\n/g, ' ') })} />{i.title ? <Meter value={titleWidth(i.title)} max={TITLE_MAX} unit="px" /> : null}</td>
                   <td data-label="Descrizione"><textarea rows="2" aria-label={'Descrizione di ' + i.name} value={i.desc} disabled={!i.canEdit} onChange={(e) => set(i.id, { desc: e.target.value.replace(/\n/g, ' ') })} />{i.desc ? <Meter value={i.desc.length} max={DESC_MAX} unit="caratteri" /> : null}</td>
@@ -271,7 +346,7 @@ function App() {
           {changed.length ? <div className="ad-savebar"><button type="button" className="ad-btn ad-btn-primary" disabled={saving} onClick={() => save(changed)}>{saving ? 'Salvo…' : `Salva ${changed.length} ${changed.length === 1 ? 'modifica' : 'modifiche'}`}</button> <button type="button" className="ad-btn" disabled={saving} onClick={() => setItems(saved)}>Annulla</button></div> : null}
         </>
       )}
-      {current ? <Dialog key={open} item={current} all={items} set={(v) => set(open, v)} saving={saving} onClose={() => setOpen(0)} onSave={async () => { if (await save([current])) setOpen(0); }} /> : null}
+      {current ? <Dialog key={open} item={current} saved={before.get(open)} onLight={(l) => setLight(open, l)} all={items} set={(v) => set(open, v)} saving={saving} onClose={() => setOpen(0)} onSave={() => save([current])} /> : null}
     </div>
   );
 }

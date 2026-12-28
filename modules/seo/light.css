@@ -1,0 +1,7 @@
+.ad-light{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.7;white-space:nowrap}
+.ad-light::before{content:"";flex:none;box-sizing:border-box;width:12px;height:12px;border-radius:50%;border:2px solid #7F8D95}
+.ad-light.is-ok::before{border-color:#23834B;background:#23834B}
+.ad-light.is-warn::before{border-color:#E08A00;background:#E08A00}
+.ad-light.is-bad::before{border-color:#C91F1F;background:#C91F1F}
+.ad-light small{color:#55636B;font-size:12px}
+.column-ad_seo{width:150px}

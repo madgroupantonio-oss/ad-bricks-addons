@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $general  = __( 'Titoli e condivisione', 'ad-bricks-addons' );
 $index    = __( 'Cosa mostrare ai motori di ricerca', 'ad-bricks-addons' );
+$moved    = __( 'Indirizzi cambiati e pagine non trovate', 'ad-bricks-addons' );
 $business = __( 'Dati dell\'attività', 'ad-bricks-addons' );
 $files    = __( 'robots.txt e llms.txt', 'ad-bricks-addons' );
 
@@ -79,6 +80,23 @@ return array(
 		'default' => 1,
 		'section' => $index,
 		'desc'    => __( 'Si trova in /wp-sitemap.xml e lascia fuori le pagine nascoste.', 'ad-bricks-addons' ),
+	),
+
+	array(
+		'key'     => 'seo_auto_redirect',
+		'label'   => __( 'Redirect automatico', 'ad-bricks-addons' ),
+		'type'    => 'checkbox',
+		'default' => 1,
+		'section' => $moved,
+		'desc'    => __( 'Quando cambi l\'indirizzo di una pagina pubblicata, il vecchio porta al nuovo.', 'ad-bricks-addons' ),
+	),
+	array(
+		'key'     => 'seo_log_404',
+		'label'   => __( 'Annota le pagine non trovate', 'ad-bricks-addons' ),
+		'type'    => 'checkbox',
+		'default' => 1,
+		'section' => $moved,
+		'desc'    => __( 'Salva l\'indirizzo richiesto e quante volte. Niente IP o altri dati dei visitatori. Le voci si cancellano dopo 60 giorni.', 'ad-bricks-addons' ),
 	),
 
 	array(

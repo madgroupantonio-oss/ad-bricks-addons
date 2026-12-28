@@ -42,6 +42,34 @@ function ad_seo_register_routes() {
 			},
 		)
 	);
+	$admin = function () {
+		return current_user_can( 'manage_options' );
+	};
+	$one   = function ( $request ) {
+		$post = get_post( (int) $request['id'] );
+		return $post && isset( ad_seo_post_types()[ $post->post_type ] ) && current_user_can( 'edit_post', $post->ID );
+	};
+	foreach ( array(
+		array( '/seo/(?P<id>\d+)/scan', 'POST', 'ad_seo_rest_scan_save', $one ),
+		array( '/seo/links', 'GET', 'ad_seo_rest_links', $editor ),
+		array( '/seo/links', 'POST', 'ad_seo_rest_links_check', $editor ),
+		array( '/seo/images', 'GET', 'ad_seo_rest_images', $editor ),
+		array( '/seo/images', 'POST', 'ad_seo_rest_images_save', $editor ),
+		array( '/seo/redirects', 'GET', 'ad_seo_rest_redirects', $admin ),
+		array( '/seo/redirects', 'POST', 'ad_seo_rest_redirect_save', $admin ),
+		array( '/seo/redirects/(?P<id>\d+)', 'POST', 'ad_seo_rest_redirect_save', $admin ),
+		array( '/seo/(?P<list>redirects|missing)/(?P<id>\d+)', 'DELETE', 'ad_seo_rest_redirect_delete', $admin ),
+	) as $route ) {
+		register_rest_route(
+			'ad-addons/v1',
+			$route[0],
+			array(
+				'methods'             => $route[1],
+				'callback'            => $route[2],
+				'permission_callback' => $route[3],
+			)
+		);
+	}
 }
 
 function ad_seo_rest_item( $post ) {
@@ -52,6 +80,8 @@ function ad_seo_rest_item( $post ) {
 		'status'   => $post->post_status,
 		'url'      => 'publish' === $post->post_status ? get_permalink( $post ) : get_preview_post_link( $post ),
 		'edit'     => get_edit_post_link( $post, 'raw' ),
+		'light'    => ad_seo_light( $post ),
+		'front'    => 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $post->ID,
 		'canEdit'  => current_user_can( 'edit_post', $post->ID ),
 		'autoTitle' => html_entity_decode( ad_seo_apply_template( wp_strip_all_tags( get_the_title( $post ) ) ), ENT_QUOTES, 'UTF-8' ),
 	);
