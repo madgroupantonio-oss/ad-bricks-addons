@@ -115,6 +115,10 @@ function ad_events_state_url( $id, $state, $change ) {
 }
 
 function ad_events_render( $settings ) {
+	return ad_events_for_visitor( fn() => ad_events_render_view( $settings ) );
+}
+
+function ad_events_render_view( $settings ) {
 	$s = wp_parse_args( $settings, ad_events_view_defaults() );
 	if ( ! isset( ad_events_layouts()[ $s['layout'] ] ) ) {
 		$s['layout'] = 'grid';

@@ -60,8 +60,8 @@ class AD_Events_Element_Details extends \Bricks\Element {
 
 	public function render() {
 		$parts = array_filter( (array) ( $this->settings['adEvParts'] ?? array() ) );
-		$o     = ad_event_current( $this->post_id );
-		$html  = $parts ? ad_event_render( $o, $parts ) : ad_event_render( $o );
+		$o     = ad_events_for_visitor( fn() => ad_event_current( $this->post_id ) );
+		$html  = ad_events_for_visitor( fn() => $parts ? ad_event_render( $o, $parts ) : ad_event_render( $o ) );
 		if ( ! $html ) {
 			if ( ad_addons_is_builder() ) {
 				echo "<div {$this->render_attributes( '_root' )}>" . esc_html__( 'Qui compare la scheda dell\'evento. Scegli un evento come contenuto di anteprima del modello.', 'ad-bricks-addons' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput

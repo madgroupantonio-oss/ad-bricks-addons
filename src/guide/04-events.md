@@ -64,6 +64,14 @@ Prima di aprire le prenotazioni:
 
 La mappa si carica solo dopo il consenso ai cookie di CookieFirst o quando il visitatore preme il pulsante. Lo scegli in **Consenso per la mappa**.
 
+### Scritte in francese
+
+In **Eventi > Impostazioni** scegli **Lingua delle scritte per i visitatori**: automatica, italiano o francese. Cambiano etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli restano in italiano.
+
+- **Automatica** segue la lingua di WordPress. Se il sito è in francese ma WordPress è in inglese, scegli **Francese**.
+- Se il sito ha più lingue, ogni pagina usa la sua, qualunque sia la scelta.
+- Un testo o un'email che hai cambiato tu parte come l'hai scritto.
+
 ### Passare da Events Manager
 
 Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Manager**. Funziona anche se l'hai già disattivato, finché non lo elimini con i suoi dati.
@@ -72,7 +80,7 @@ Se nel sito c'è Events Manager, in **Eventi** compare la scheda **Da Events Man
 2. Apri la scheda e leggi **Da sapere**: elenca quello che non si può convertire e le pagine da ricontrollare, con i link.
 3. Premi **Importa tutto**. Gli originali non cambiano e nessuna email parte.
 4. Se degli indirizzi non hanno il segnaposto, premi **Trova gli indirizzi sulla mappa**.
-5. Guarda gli eventi importati. Finché Events Manager è attivo stanno a un indirizzo provvisorio, nascosto ai motori di ricerca.
+5. Se il sito è in francese, imposta la **Lingua delle scritte per i visitatori**. Poi guarda gli eventi importati. Finché Events Manager è attivo stanno a un indirizzo provvisorio, nascosto ai motori di ricerca.
 6. Disattiva Events Manager. Da quel momento gli eventi hanno gli indirizzi di prima e i vecchi link funzionano ancora.
 
 | Cosa | Come arriva |

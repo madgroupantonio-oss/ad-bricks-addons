@@ -14,6 +14,7 @@ require_once __DIR__ . '/dates.php';
 require_once __DIR__ . '/data.php';
 require_once __DIR__ . '/view.php';
 require_once __DIR__ . '/single.php';
+require_once __DIR__ . '/lang.php';
 require_once __DIR__ . '/booking.php';
 require_once __DIR__ . '/bricks.php';
 require_once __DIR__ . '/em/compat.php';

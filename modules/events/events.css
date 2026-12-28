@@ -113,7 +113,7 @@
 .ad-ev-dots .ad-ev-dot{width:8px;height:8px}
 .is-calendar [aria-pressed=true] .ad-ev-dot{box-shadow:0 0 0 1px #fff}
 .ad-events-agenda{margin-top:32px}
-.ad-events-agenda h4{margin-bottom:12px;font-size:20px}
+.ad-events-agenda h4{clear:none;margin-bottom:12px;font-size:20px}
 @container (min-width:820px){.is-calendar .ad-events-calendar{float:left;width:46%}.is-calendar .ad-events-agenda{margin:0 0 0 calc(46% + 48px)}.is-calendar::after{content:"";display:block;clear:both}}
 @container (max-width:600px){.is-slider .ad-ev-card{grid-template-columns:1fr}.is-slider .ad-ev-media{order:-1}:is(.is-list,.is-calendar) .ad-ev-button{display:none}:is(.is-list,.is-calendar) .ad-ev-card{align-items:flex-start;gap:16px}}
 

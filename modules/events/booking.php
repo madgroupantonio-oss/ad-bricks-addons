@@ -217,10 +217,10 @@ function ad_events_owner_email() {
 /** Le email a chi prenota sono nella lingua dell'evento, quelle a te nella lingua principale. */
 function ad_events_in_language( $event_id, $callback ) {
 	if ( ! function_exists( 'ad_lang_in' ) || ! ad_lang_default() ) {
-		return $callback();
+		return ad_events_for_visitor( $callback );
 	}
 	$lang = $event_id ? ad_lang_of( $event_id ) : '';
-	return ad_lang_in( $lang ? $lang : ad_lang_default(), $callback );
+	return ad_lang_in( $lang ? $lang : ad_lang_default(), fn() => ad_events_for_visitor( $callback ) );
 }
 
 /** Invia conferma (mail) o promemoria (reminder) a chi ha prenotato. */
@@ -249,14 +249,14 @@ function ad_events_mail_guest( $booking, $type ) {
 		'{sito}'        => $plain( get_bloginfo( 'name', 'raw' ) ),
 	);
 	$body  = array();
-	foreach ( explode( "\n", str_replace( "\r", '', (string) ad_addons_get( "events_{$type}_text" ) ) ) as $line ) {
+	foreach ( explode( "\n", ad_events_mail_template( "events_{$type}_text" ) ) as $line ) {
 		$text = strtr( $line, $words );
 		// Una riga fatta solo di un segnaposto vuoto non lascia un buco.
 		if ( '' !== trim( $text ) || '' === trim( $line ) ) {
 			$body[] = $text;
 		}
 	}
-	$subject = str_replace( array( "\r", "\n" ), ' ', strtr( (string) ad_addons_get( "events_{$type}_subject" ), $words ) );
+	$subject = str_replace( array( "\r", "\n" ), ' ', strtr( ad_events_mail_template( "events_{$type}_subject" ), $words ) );
 	return wp_mail( $booking->email, $subject, implode( "\n", $body ), array( 'Reply-To: ' . ad_events_owner_email() ) );
 }
 

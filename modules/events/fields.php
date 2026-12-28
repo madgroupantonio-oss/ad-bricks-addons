@@ -30,6 +30,19 @@ return array(
 		'desc'    => __( 'Aggiunge data, luogo, prenotazione, galleria e mappa sotto il testo. Si ferma da sola se in Bricks c\'è un modello per gli eventi.', 'ad-bricks-addons' ),
 	),
 	array(
+		'key'     => 'events_lang',
+		'label'   => __( 'Lingua delle scritte per i visitatori', 'ad-bricks-addons' ),
+		'type'    => 'select',
+		'default' => 'auto',
+		'options' => array(
+			'auto' => __( 'Automatica: segue la lingua di WordPress', 'ad-bricks-addons' ),
+			'it'   => __( 'Italiano', 'ad-bricks-addons' ),
+			'fr'   => __( 'Francese', 'ad-bricks-addons' ),
+		),
+		'section' => $general,
+		'desc'    => __( 'Vale per etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli restano in italiano. Se il sito ha più lingue, ogni pagina usa la sua.', 'ad-bricks-addons' ),
+	),
+	array(
 		'key'     => 'events_map_consent',
 		'label'   => __( 'Consenso per la mappa', 'ad-bricks-addons' ),
 		'type'    => 'select',
@@ -108,6 +121,7 @@ return array(
 		'type'    => 'text',
 		'default' => __( 'Prenotazione confermata: {evento}', 'ad-bricks-addons' ),
 		'section' => $emails,
+		'desc'    => __( 'I quattro testi di serie partono nella lingua scelta sopra. Se ne cambi uno, parte come lo scrivi.', 'ad-bricks-addons' ),
 	),
 	array(
 		'key'     => 'events_mail_text',

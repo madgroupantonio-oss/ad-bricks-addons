@@ -292,6 +292,10 @@ function ad_events_tags() {
  * @return string|int[] Per la galleria con contesto "image", gli id delle immagini.
  */
 function ad_events_tag_value( $name, $format, $post_id, $context = 'text' ) {
+	return ad_events_for_visitor( fn() => ad_events_tag_text( $name, $format, $post_id, $context ) );
+}
+
+function ad_events_tag_text( $name, $format, $post_id, $context ) {
 	$o = ad_event_current( $post_id );
 	if ( ! $o ) {
 		return '';
@@ -302,7 +306,7 @@ function ad_events_tag_value( $name, $format, $post_id, $context = 'text' ) {
 	switch ( $name ) {
 		case 'start':
 		case 'end':
-			return ad_events_format( $o[ $name ], $format ? $format : get_option( 'date_format' ) );
+			return ad_events_format( $o[ $name ], $format ? $format : ( ad_events_lang() ? 'j F Y' : get_option( 'date_format' ) ) );
 		case 'range':
 			return 'short' === $format ? $o['range_short'] : $o['range'];
 		case 'month':

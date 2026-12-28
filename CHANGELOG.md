@@ -1,5 +1,8 @@
 # Registro delle modifiche
 
+## 0.13.0
+- Eventi: scritte per i visitatori in francese (etichette, pulsanti, date, modulo di prenotazione, email). Si sceglie in Eventi > Impostazioni > "Lingua delle scritte per i visitatori", anche se WordPress è in un'altra lingua. I testi e le email cambiati da te restano come li hai scritti.
+
 ## 0.12.0
 - Eventi: passaggio da Events Manager. Importa eventi, ricorrenze, luoghi, categorie con i colori, tag, gallerie, campi personalizzati e prenotazioni, senza toccare gli originali. Prima di cominciare elenca quello che non si può convertire.
 - Eventi: dopo il passaggio gli indirizzi restano quelli di prima, i modelli di Bricks per gli eventi hanno già la loro copia, e cicli e codici più comuni di Events Manager continuano a funzionare.

@@ -7,9 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Data scritta nella lingua del sito. Gli orari sono già nel fuso giusto. */
+/** Data scritta nella lingua dei visitatori o del sito. Gli orari sono già nel fuso giusto. */
 function ad_events_format( $mysql, $format ) {
-	return wp_date( $format, ( new DateTime( $mysql, wp_timezone() ) )->getTimestamp() );
+	$date = new DateTime( $mysql, wp_timezone() );
+	return wp_date( ad_events_lang_format( $date, $format ), $date->getTimestamp() );
 }
 
 /** "9 gennaio 2027", "7 – 9 febbraio 2027", "30 gennaio – 2 febbraio 2027". */
