@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'maintenance' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'events', 'maintenance' );
 }
 
 /**
@@ -46,6 +46,10 @@ function ad_addons_module_info() {
 			'label' => __( 'SEO', 'ad-bricks-addons' ),
 			'desc'  => __( 'Titoli, descrizioni, condivisione, dati strutturali, sitemap e analisi dei testi. Prende il posto di Yoast e della SEO di SNN.', 'ad-bricks-addons' ),
 		),
+		'events'      => array(
+			'label' => __( 'Eventi', 'ad-bricks-addons' ),
+			'desc'  => __( 'Eventi singoli e ricorrenti, prenotazioni con email, mappa e sei layout. Funziona con ogni tema; in Bricks aggiunge elementi, query e tag dinamici.', 'ad-bricks-addons' ),
+		),
 		'maintenance' => array(
 			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),
 			'desc'  => __( 'Mostra ai visitatori una pagina di cortesia. Gli amministratori vedono il sito normale.', 'ad-bricks-addons' ),
@@ -59,11 +63,27 @@ function ad_addons_module_active( $module ) {
 	return is_array( $opts ) && ! empty( $opts[ $module . '_enabled' ] );
 }
 
+/**
+ * Alcuni moduli lavorano dentro gli elementi di Bricks e usano il GSAP di SNN Child:
+ * senza tutti e due i temi restano spenti, e il valore salvato non si tocca.
+ */
+function ad_addons_module_available( $module ) {
+	if ( ! in_array( $module, array( 'gsap', 'text' ), true ) ) {
+		return true;
+	}
+	static $found = null;
+	if ( null === $found ) {
+		// Il tema non è ancora caricato: si riconosce dai file, così vale anche se la cartella ha un altro nome.
+		$found = 'bricks' === strtolower( get_template() ) && is_readable( get_stylesheet_directory() . '/assets/js/gsap-data-animate.js' );
+	}
+	return $found;
+}
+
 /** Carica solo i moduli accesi: uno spento non carica PHP, CSS o JavaScript. */
 function ad_addons_load_modules() {
 	foreach ( ad_addons_modules() as $module ) {
 		$file = AD_ADDONS_DIR . "modules/{$module}/{$module}.php";
-		if ( ad_addons_module_active( $module ) && is_readable( $file ) ) {
+		if ( ad_addons_module_active( $module ) && ad_addons_module_available( $module ) && is_readable( $file ) ) {
 			require_once $file;
 		}
 	}
@@ -144,12 +164,16 @@ function ad_addons_add_controls( $elements, $group_key, $title, $controls ) {
 	}
 }
 
-/** Se cambia la modalità manutenzione, svuota la cache di SiteGround: altrimenti si vedrebbero le pagine vecchie. */
+/** Con la manutenzione va svuotata la cache di SiteGround, altrimenti si vedrebbero le pagine vecchie. */
 add_action(
 	'update_option_ad_addons_options',
 	function ( $old, $new ) {
 		if ( ! empty( $old['maintenance_enabled'] ) !== ! empty( $new['maintenance_enabled'] ) && function_exists( 'sg_cachepress_purge_cache' ) ) {
 			sg_cachepress_purge_cache();
+		}
+		// Gli indirizzi degli eventi esistono solo a modulo acceso: WordPress li ricalcola alla prossima visita.
+		if ( ! empty( $old['events_enabled'] ) !== ! empty( $new['events_enabled'] ) ) {
+			delete_option( 'rewrite_rules' );
 		}
 	},
 	10,

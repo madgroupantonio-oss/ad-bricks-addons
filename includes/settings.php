@@ -7,6 +7,8 @@
  * filtro `ad_addons_fields`. Campo: key, label, type (checkbox|number|select|
  * text|textarea|image|secret), default, section, module, e opzionali: desc, min,
  * max, step, options. I campi `secret` non vengono mai esportati.
+ * I campi `hidden` non compaiono nel pannello: li scrive il modulo, che indica in
+ * `sanitize` la funzione di pulizia.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -140,6 +142,8 @@ function ad_addons_sanitize_field( $field, $raw ) {
 			return sanitize_textarea_field( $raw );
 		case 'image':
 			return esc_url_raw( $raw );
+		case 'hidden':
+			return call_user_func( $field['sanitize'], $raw );
 		default:
 			return sanitize_text_field( $raw );
 	}
@@ -217,7 +221,10 @@ function ad_addons_render_modules() {
 		$key = $module . '_enabled';
 		echo '<div class="ad-row"><div class="ad-row-text"><label for="' . esc_attr( $key ) . '">' . esc_html( $info[ $module ]['label'] ) . '</label>';
 		echo '<p id="' . esc_attr( $key ) . '-desc">' . esc_html( $info[ $module ]['desc'] ) . '</p>';
-		if ( ! empty( $info[ $module ]['off'] ) && ad_addons_module_active( $module ) ) {
+		$available = ad_addons_module_available( $module );
+		if ( ! $available ) {
+			echo '<p id="' . esc_attr( $key ) . '-why" class="ad-why">' . esc_html__( 'Non disponibile: servono i temi Bricks e SNN Child attivi insieme.', 'ad-bricks-addons' ) . '</p>';
+		} elseif ( ! empty( $info[ $module ]['off'] ) && ad_addons_module_active( $module ) ) {
 			/* translators: %s: parametro da aggiungere all'indirizzo */
 			echo '<p>' . wp_kses( sprintf( __( 'Emergenza: aggiungi %s all\'indirizzo di una pagina per vederla senza questo modulo.', 'ad-bricks-addons' ), '<code>?' . $info[ $module ]['off'] . '=off</code>' ), array( 'code' => array() ) ) . '</p>';
 		}
@@ -225,7 +232,12 @@ function ad_addons_render_modules() {
 		if ( isset( $tabs[ $module ] ) ) {
 			echo '<a href="' . esc_url( ad_addons_page_url( $module ) ) . '">' . esc_html__( 'Impostazioni', 'ad-bricks-addons' ) . '</a>';
 		}
-		ad_addons_render_checkbox( $key, ad_addons_module_active( $module ), $key . '-desc' );
+		if ( $available ) {
+			ad_addons_render_checkbox( $key, ad_addons_module_active( $module ), $key . '-desc' );
+		} else {
+			// Disattivato non viene inviato: la scelta salvata resta per quando tornano i temi.
+			echo '<input type="checkbox" role="switch" class="ad-switch" id="' . esc_attr( $key ) . '" disabled aria-describedby="' . esc_attr( $key ) . '-why">';
+		}
 		echo '</div></div>';
 	}
 	echo '</div>';
@@ -234,7 +246,7 @@ function ad_addons_render_modules() {
 function ad_addons_render_fields( $module ) {
 	$sections = array();
 	foreach ( ad_addons_fields() as $field ) {
-		if ( isset( $field['module'] ) && $field['module'] === $module ) {
+		if ( isset( $field['module'] ) && $field['module'] === $module && 'hidden' !== $field['type'] ) {
 			$sections[ $field['section'] ][] = $field;
 		}
 	}

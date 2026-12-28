@@ -1,0 +1,406 @@
+<?php
+/**
+ * Eventi dentro Bricks: tipo di query "Query eventi", tag dinamici {ad_event_...}, elementi.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+const AD_EVENTS_QUERY = 'adEvents';
+
+add_action(
+	'init',
+	function () {
+		if ( ! class_exists( '\Bricks\Elements' ) ) {
+			return;
+		}
+		foreach ( array(
+			'list'    => 'AD_Events_Element_List',
+			'details' => 'AD_Events_Element_Details',
+		) as $file => $class ) {
+			\Bricks\Elements::register_element( __DIR__ . "/elements/$file.php", 'list' === $file ? 'ad-events' : 'ad-event-details', $class );
+		}
+	},
+	11
+);
+
+add_filter(
+	'bricks/builder/i18n',
+	function ( $i18n ) {
+		$i18n['ad-addons'] = 'AD Addons';
+		return $i18n;
+	}
+);
+
+/* ---------- Query ---------- */
+
+add_filter(
+	'bricks/setup/control_options',
+	function ( $options ) {
+		$options['queryTypes'][ AD_EVENTS_QUERY ] = __( 'Query eventi', 'ad-bricks-addons' );
+		return $options;
+	}
+);
+
+/** Opzioni della ricerca, uguali nell'elemento e nella query. */
+function ad_events_query_controls( $required = array() ) {
+	$cats = array();
+	foreach ( (array) get_terms(
+		array(
+			'taxonomy'   => 'ad_event_cat',
+			'hide_empty' => false,
+		)
+	) as $term ) {
+		if ( $term instanceof WP_Term ) {
+			$cats[ $term->term_id ] = $term->name;
+		}
+	}
+	$controls = array(
+		'adEvScope'    => array(
+			'label'       => __( 'Quali eventi', 'ad-bricks-addons' ),
+			'type'        => 'select',
+			'options'     => array(
+				'future' => __( 'In programma', 'ad-bricks-addons' ),
+				'past'   => __( 'Passati', 'ad-bricks-addons' ),
+				'all'    => __( 'Tutti', 'ad-bricks-addons' ),
+				'month'  => __( 'Un mese', 'ad-bricks-addons' ),
+			),
+			'placeholder' => __( 'In programma', 'ad-bricks-addons' ),
+			'inline'      => true,
+		),
+		'adEvMonth'    => array(
+			'label'       => __( 'Mese (anno-mese)', 'ad-bricks-addons' ),
+			'type'        => 'text',
+			'placeholder' => current_time( 'Y-m' ),
+			'inline'      => true,
+			'description' => __( 'Vuoto = mese in corso.', 'ad-bricks-addons' ),
+			'required'    => array( 'adEvScope', '=', 'month' ),
+		),
+		'adEvCats'     => array(
+			'label'    => __( 'Categorie', 'ad-bricks-addons' ),
+			'type'     => 'select',
+			'multiple' => true,
+			'options'  => $cats,
+		),
+		'adEvStatus'   => array(
+			'label'    => __( 'Stato', 'ad-bricks-addons' ),
+			'type'     => 'select',
+			'multiple' => true,
+			'options'  => ad_events_statuses(),
+		),
+		'adEvPlace'    => array(
+			'label' => __( 'Luogo contiene', 'ad-bricks-addons' ),
+			'type'  => 'text',
+		),
+		'adEvFeatured' => array(
+			'label' => __( 'Solo in evidenza', 'ad-bricks-addons' ),
+			'type'  => 'checkbox',
+		),
+		'adEvUnique'   => array(
+			'label' => __( 'Una sola data per evento', 'ad-bricks-addons' ),
+			'type'  => 'checkbox',
+		),
+		'adEvExclude'  => array(
+			'label' => __( 'Escludi l\'evento della pagina', 'ad-bricks-addons' ),
+			'type'  => 'checkbox',
+		),
+		'adEvOrder'    => array(
+			'label'       => __( 'Ordine', 'ad-bricks-addons' ),
+			'type'        => 'select',
+			'options'     => array(
+				'ASC'  => __( 'Dal più vicino', 'ad-bricks-addons' ),
+				'DESC' => __( 'Dal più lontano', 'ad-bricks-addons' ),
+			),
+			'placeholder' => __( 'Dal più vicino', 'ad-bricks-addons' ),
+			'inline'      => true,
+		),
+		'adEvPerPage'  => array(
+			'label'       => __( 'Quanti eventi', 'ad-bricks-addons' ),
+			'type'        => 'number',
+			'min'         => 1,
+			'max'         => 100,
+			'placeholder' => 9,
+		),
+	);
+	if ( $required ) {
+		foreach ( $controls as $key => $control ) {
+			$own                          = isset( $control['required'] ) ? array( $control['required'] ) : array();
+			$controls[ $key ]['required'] = array_merge( $required, $own );
+		}
+	}
+	return $controls;
+}
+
+/** Dalle impostazioni di Bricks agli argomenti di ad_events_query. */
+function ad_events_bricks_args( $settings ) {
+	$post = get_queried_object_id();
+	return array(
+		'scope'    => $settings['adEvScope'] ?? 'future',
+		'month'    => ! empty( $settings['adEvMonth'] ) ? $settings['adEvMonth'] : ( 'month' === ( $settings['adEvScope'] ?? '' ) ? current_time( 'Y-m' ) : '' ),
+		'cats'     => array_filter( (array) ( $settings['adEvCats'] ?? array() ) ),
+		'status'   => array_filter( (array) ( $settings['adEvStatus'] ?? array() ) ),
+		'place'    => (string) ( $settings['adEvPlace'] ?? '' ),
+		'featured' => ! empty( $settings['adEvFeatured'] ),
+		'unique'   => ! empty( $settings['adEvUnique'] ),
+		'exclude'  => ! empty( $settings['adEvExclude'] ) && 'ad_event' === get_post_type( $post ) ? $post : 0,
+		'order'    => $settings['adEvOrder'] ?? 'ASC',
+		'per_page' => (int) ( $settings['adEvPerPage'] ?? 9 ),
+	);
+}
+
+foreach ( array( 'section', 'container', 'block', 'div', 'accordion', 'slider', 'accordion-nested', 'slider-nested', 'tabs-nested' ) as $ad_events_name ) {
+	add_filter(
+		"bricks/elements/{$ad_events_name}/controls",
+		function ( $controls ) {
+			$new = ad_events_query_controls( array( array( 'query.objectType', '=', AD_EVENTS_QUERY ), array( 'hasLoop', '!=', false ) ) );
+			// Subito dopo la query, dove uno li cerca.
+			$at = array_search( 'query', array_keys( (array) $controls ), true );
+			$at = false === $at ? count( (array) $controls ) : $at + 1;
+			return array_slice( (array) $controls, 0, $at, true ) + $new + array_slice( (array) $controls, $at, null, true );
+		}
+	);
+}
+unset( $ad_events_name );
+
+/** Pagina attuale di una query, dal numero di pagina di Bricks o di WordPress. */
+function ad_events_bricks_page( $query ) {
+	$page = 0;
+	if ( isset( $query->query_vars['paged'] ) ) {
+		$page = (int) $query->query_vars['paged'];
+	}
+	return max( 1, $page, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+}
+
+/** Risultati già letti in questa pagina: elemento => pagine e totale. */
+function ad_events_bricks_result( $element_id, $set = null ) {
+	static $results = array();
+	if ( $set ) {
+		$results[ $element_id ] = $set;
+	}
+	return $results[ $element_id ] ?? null;
+}
+
+add_filter(
+	'bricks/query/run',
+	function ( $results, $query ) {
+		if ( AD_EVENTS_QUERY !== $query->object_type ) {
+			return $results;
+		}
+		$args         = ad_events_bricks_args( (array) $query->settings );
+		$args['page'] = ad_events_bricks_page( $query );
+		$found        = ad_events_query( $args );
+		ad_events_bricks_result( $query->element_id, $found );
+		return $found['items'];
+	},
+	10,
+	2
+);
+
+add_filter(
+	'bricks/query/result_count',
+	function ( $count, $query ) {
+		$found = AD_EVENTS_QUERY === $query->object_type ? ad_events_bricks_result( $query->element_id ) : null;
+		return $found ? $found['total'] : $count;
+	},
+	10,
+	2
+);
+
+add_filter(
+	'bricks/query/result_max_num_pages',
+	function ( $pages, $query ) {
+		$found = AD_EVENTS_QUERY === $query->object_type ? ad_events_bricks_result( $query->element_id ) : null;
+		return $found ? $found['pages'] : $pages;
+	},
+	10,
+	2
+);
+
+// Dentro il ciclo il contenuto è l'evento, così funzionano anche {post_title}, {featured_image}...
+add_filter(
+	'bricks/query/loop_object',
+	function ( $object, $key, $query ) {
+		if ( AD_EVENTS_QUERY === $query->object_type && isset( $object->event_id ) ) {
+			global $post;
+			ad_events_loop_row( $object );
+			$post = get_post( $object->event_id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+			setup_postdata( $post );
+		}
+		return $object;
+	},
+	10,
+	3
+);
+
+add_filter(
+	'bricks/query/loop_object_id',
+	function ( $id, $object ) {
+		return is_object( $object ) && isset( $object->event_id, $object->slot ) ? (int) $object->event_id : $id;
+	},
+	10,
+	2
+);
+
+add_filter(
+	'bricks/query/loop_object_type',
+	function ( $type, $object ) {
+		return is_object( $object ) && isset( $object->event_id, $object->slot ) ? 'post' : $type;
+	},
+	10,
+	2
+);
+
+add_action(
+	'bricks/query/after_loop',
+	function ( $query ) {
+		if ( AD_EVENTS_QUERY === $query->object_type ) {
+			ad_events_loop_row( null );
+			wp_reset_postdata();
+		}
+	}
+);
+
+/* ---------- Tag dinamici ---------- */
+
+function ad_events_tags() {
+	$tags = array(
+		'start'          => __( 'Data di inizio', 'ad-bricks-addons' ),
+		'end'            => __( 'Data di fine', 'ad-bricks-addons' ),
+		'range'          => __( 'Date (7 – 9 febbraio)', 'ad-bricks-addons' ),
+		'weekday'        => __( 'Giorno della settimana', 'ad-bricks-addons' ),
+		'time'           => __( 'Orario', 'ad-bricks-addons' ),
+		'month'          => __( 'Mese, solo quando cambia', 'ad-bricks-addons' ),
+		'location'       => __( 'Luogo', 'ad-bricks-addons' ),
+		'address'        => __( 'Indirizzo', 'ad-bricks-addons' ),
+		'status'         => __( 'Stato', 'ad-bricks-addons' ),
+		'badge'          => __( 'Stato, solo se diverso da programmato', 'ad-bricks-addons' ),
+		'soldout'        => __( 'Esaurito', 'ad-bricks-addons' ),
+		'category'       => __( 'Categoria', 'ad-bricks-addons' ),
+		'category_color' => __( 'Colore della categoria', 'ad-bricks-addons' ),
+		'category_text'  => __( 'Colore del testo sulla categoria', 'ad-bricks-addons' ),
+		'gallery'        => __( 'Galleria', 'ad-bricks-addons' ),
+		'price'          => __( 'Prezzo', 'ad-bricks-addons' ),
+		'seats_left'     => __( 'Posti rimasti', 'ad-bricks-addons' ),
+		'button'         => __( 'Testo del pulsante (Prenota o Dettaglio)', 'ad-bricks-addons' ),
+		'url'            => __( 'Link alla data', 'ad-bricks-addons' ),
+		'link'           => __( 'Link per partecipare online', 'ad-bricks-addons' ),
+		'share_url'      => __( 'Link da condividere', 'ad-bricks-addons' ),
+		'ical_url'       => __( 'File per il calendario', 'ad-bricks-addons' ),
+	);
+	foreach ( ad_events_custom_fields() as $field ) {
+		$tags[ 'x_' . $field['key'] ] = $field['label'];
+	}
+	return $tags;
+}
+
+/**
+ * Valore di un tag. Con {ad_event_start:j M Y} si sceglie il formato della data.
+ *
+ * @return string|int[] Per la galleria con contesto "image", gli id delle immagini.
+ */
+function ad_events_tag_value( $name, $format, $post_id, $context = 'text' ) {
+	$o = ad_event_current( $post_id );
+	if ( ! $o ) {
+		return '';
+	}
+	if ( 0 === strpos( $name, 'x_' ) ) {
+		return nl2br( esc_html( ad_event_meta( $o['event_id'], $name ) ) );
+	}
+	switch ( $name ) {
+		case 'start':
+		case 'end':
+			return ad_events_format( $o[ $name ], $format ? $format : get_option( 'date_format' ) );
+		case 'range':
+			return 'short' === $format ? $o['range_short'] : $o['range'];
+		case 'month':
+			return ad_events_month_change( $o, $format ? $format : 'F Y' );
+		case 'location':
+			return esc_html( $o['place'] );
+		case 'address':
+		case 'price':
+		case 'category':
+			return esc_html( $o[ $name ] );
+		case 'status':
+			return $o['status_label'];
+		case 'soldout':
+			return $o['sold_out'] ? __( 'Esaurito', 'ad-bricks-addons' ) : '';
+		case 'category_color':
+			return $o['color'];
+		case 'category_text':
+			return $o['text'];
+		case 'gallery':
+			return 'image' === $context ? $o['gallery'] : implode( ',', $o['gallery'] );
+		case 'seats_left':
+			return null === $o['seats_left'] ? '' : (string) $o['seats_left'];
+		case 'link':
+			return $o['booking'] ? '' : esc_url( $o['link'] );
+		case 'url':
+		case 'share_url':
+			return esc_url( $o['url'] );
+		case 'ical_url':
+			return esc_url( ad_event_ical_url( $o['id'] ) );
+		case 'weekday':
+		case 'time':
+		case 'badge':
+		case 'button':
+			return $o[ $name ];
+	}
+	return '';
+}
+
+/** Il nome del mese solo sul primo evento del mese: serve a raggruppare un ciclo. */
+function ad_events_month_change( $o, $format ) {
+	static $first = array();
+	$month = substr( $o['start'], 0, 7 );
+	$query = class_exists( '\Bricks\Query' ) && method_exists( '\Bricks\Query', 'is_any_looping' ) ? (string) \Bricks\Query::is_any_looping() : '';
+	if ( ! isset( $first[ $query ][ $month ] ) ) {
+		$first[ $query ][ $month ] = $o['id'];
+	}
+	// Lo stesso evento può chiedere il tag più volte (testo e condizioni).
+	return $first[ $query ][ $month ] === $o['id'] ? ad_events_format( $o['start'], $format ) : '';
+}
+
+add_filter(
+	'bricks/dynamic_tags_list',
+	function ( $tags ) {
+		foreach ( ad_events_tags() as $name => $label ) {
+			$tags[] = array(
+				'name'  => '{ad_event_' . $name . '}',
+				'label' => $label,
+				'group' => __( 'AD Eventi', 'ad-bricks-addons' ),
+			);
+		}
+		return $tags;
+	}
+);
+
+const AD_EVENTS_TAG = 'ad_event_([a-z0-9_]+)(?::([^{}]+))?';
+
+add_filter(
+	'bricks/dynamic_data/render_tag',
+	function ( $tag, $post, $context = 'text' ) {
+		if ( ! is_string( $tag ) || ! preg_match( '/^\{?' . AD_EVENTS_TAG . '\}?$/', $tag, $m ) || ! isset( ad_events_tags()[ $m[1] ] ) ) {
+			return $tag;
+		}
+		return ad_events_tag_value( $m[1], $m[2] ?? '', $post instanceof WP_Post ? $post->ID : 0, $context );
+	},
+	20,
+	3
+);
+
+function ad_events_render_tags( $content, $post = null ) {
+	if ( ! is_string( $content ) || false === strpos( $content, '{ad_event_' ) ) {
+		return $content;
+	}
+	$known = ad_events_tags();
+	return preg_replace_callback(
+		'/\{' . AD_EVENTS_TAG . '\}/',
+		function ( $m ) use ( $post, $known ) {
+			return isset( $known[ $m[1] ] ) ? ad_events_tag_value( $m[1], $m[2] ?? '', $post instanceof WP_Post ? $post->ID : 0 ) : $m[0];
+		},
+		$content
+	);
+}
+add_filter( 'bricks/dynamic_data/render_content', 'ad_events_render_tags', 20, 2 );
+add_filter( 'bricks/frontend/render_data', 'ad_events_render_tags', 20, 2 );

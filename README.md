@@ -8,6 +8,7 @@ Plugin unico con gli add-on per Bricks / SNN Child.
 - `text`: testi animati.
 - `lenis`: smooth scroll.
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
+- `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
 - `maintenance`: modalità manutenzione.
 
 I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPress.
@@ -26,6 +27,7 @@ Il sorgente è in `src/`, il risultato compilato in `modules/<nome>/build` e va 
 ## Librerie
 - GSAP e ScrollTrigger: non sono inclusi, si usa la copia di SNN Child.
 - Lenis 1.3 (MIT): in `modules/lenis/vendor`.
+- Leaflet 1.9 (BSD-2): in `modules/events/vendor`. Mappe e indirizzi di OpenStreetMap.
 
 ## Pubblicare una versione
 1. Aggiorna il numero in `ad-bricks-addons.php` (intestazione e costante) e aggiungi la sezione in `CHANGELOG.md`.

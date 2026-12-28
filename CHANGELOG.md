@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## 0.6.0
+- Eventi: singoli, su più giorni e ricorrenti. Ogni data si può spostare, annullare o togliere da sola.
+- Eventi: sei layout (calendario, lista, griglia, immagine a tutta scheda, tinta unita, slider) con filtri, ricerca e pagine.
+- Eventi: prenotazioni con posti, email di conferma, promemoria, annullamento dal link e file per Excel.
+- Eventi: mappa OpenStreetMap solo dopo il consenso, file per il calendario, dati strutturali per Google.
+- Eventi in Bricks: elementi "AD Eventi" e "AD Scheda evento", "Query eventi" e tag dinamici. Con gli altri temi ci sono i codici [ad_events] e [ad_event].
+- Animazioni GSAP e Testi animati restano spenti se non trovano insieme i temi Bricks e SNN Child. Le scelte salvate restano.
+
 ## 0.5.0
 - SEO: titolo, descrizione, canonical, noindex e condivisione per ogni contenuto, con anteprima di Google.
 - SEO: dati strutturali dell'attività, briciole e articoli, sitemap senza le pagine nascoste, righe extra in robots.txt e llms.txt.
