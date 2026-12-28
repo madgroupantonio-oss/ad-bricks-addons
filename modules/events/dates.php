@@ -307,7 +307,7 @@ function ad_events_query( $args ) {
 			'event_id' => 0,
 			'exclude'  => 0,
 			'unique'   => false,
-			'order'    => 'ASC',
+			'order'    => '',
 			'per_page' => 9,
 			'page'     => 1,
 			'offset'   => 0,
@@ -379,7 +379,9 @@ function ad_events_query( $args ) {
 	$sql    = "FROM $table d $join WHERE " . implode( ' AND ', $where );
 	$total  = max( 0, (int) $wpdb->get_var( "SELECT COUNT(*) $sql" ) - (int) $args['offset'] );
 	$per    = (int) $args['per_page'];
-	$order  = 'DESC' === strtoupper( $args['order'] ) ? 'DESC' : 'ASC';
+	// Senza una scelta, i passati partono dal più recente.
+	$order  = $args['order'] ? $args['order'] : ( 'past' === $args['scope'] ? 'DESC' : 'ASC' );
+	$order  = 'DESC' === strtoupper( $order ) ? 'DESC' : 'ASC';
 	$limit  = $per > 0 ? $wpdb->prepare( ' LIMIT %d OFFSET %d', $per, $args['offset'] + $per * ( max( 1, (int) $args['page'] ) - 1 ) ) : ' LIMIT 1000';
 	$items  = $wpdb->get_results( "SELECT d.* $sql ORDER BY d.start_at $order, d.id $order$limit" );
 	$result = array(

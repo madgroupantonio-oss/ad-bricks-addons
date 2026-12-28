@@ -110,6 +110,7 @@ add_action(
 			$codes = array(
 				'[ad_events layout="grid"]'      => __( 'Gli eventi in programma. Layout: calendar, list, grid, cover, color, slider.', 'ad-bricks-addons' ),
 				'[ad_events layout="list" per_page="6" cats="musica" filters="cat,when,search" paging="more"]' => __( 'Con filtri e pagine. paging: more, infinite, numbers, month, none. Altre opzioni: featured="1", unique="1", scope="past".', 'ad-bricks-addons' ),
+				'[ad_events scope="past" cats="musica" paging="numbers"]' => __( 'Gli eventi passati di una categoria, dal più recente. Puoi mettere più elenchi nella stessa pagina.', 'ad-bricks-addons' ),
 				'[ad_event id="123" parts="info,booking,map"]' => __( 'Le parti di un evento: info, links, dates, booking, gallery, map.', 'ad-bricks-addons' ),
 			);
 			echo '<section class="ad-card"><h2>' . esc_html__( 'Mostrare gli eventi', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'In Bricks usa gli elementi "SupermegaYeah Eventi" e "SupermegaYeah Scheda evento". Con ogni altro tema o costruttore incolla uno di questi codici in una pagina.', 'ad-bricks-addons' ) . '</p>';

@@ -27,6 +27,7 @@ return array(
 	'Tag evento'                       => 'Étiquette',
 	'Dettaglio'                        => 'En savoir plus',
 	'Non ci sono eventi in programma.' => 'Aucun événement à venir.',
+	'Non ci sono eventi passati.'      => 'Aucun événement passé.',
 	'Nessun evento in questo mese.'    => 'Aucun événement ce mois-ci.',
 	'%d evento'                        => '%d événement',
 	'%d eventi'                        => '%d événements',

@@ -33,6 +33,7 @@ Con altri temi incolla un codice nella pagina:
 
 - `[ad_events layout="grid"]` mostra gli eventi in programma.
 - `[ad_events layout="list" per_page="6" cats="musica" filters="cat,when,search" paging="more"]` aggiunge filtri e pagine.
+- `[ad_events scope="past" cats="musica" paging="numbers"]` mostra gli eventi passati di una categoria, dal più recente, in pagine numerate.
 - `[ad_event id="123" parts="info,booking,map"]` mostra alcune parti di un evento.
 
 | Layout | Valore nel codice |
@@ -45,6 +46,8 @@ Con altri temi incolla un codice nella pagina:
 | Slider | `slider` |
 
 Per mostrare nello slider solo gli eventi scelti, usa **Solo in evidenza** in Bricks o `featured="1"` nel codice.
+
+Nella stessa pagina puoi mettere più elenchi, per esempio uno con gli eventi in programma e uno con i passati della stessa categoria. Ognuno ha i suoi filtri e le sue pagine. In Bricks aggiungi due volte **SupermegaYeah Eventi** e in **Quali eventi** scegli **Passati** nel secondo.
 
 La pagina di ogni evento è già pronta: sotto il testo compaiono data, luogo, prenotazione, galleria e mappa. Se in Bricks crei un modello per gli eventi, comanda il modello.
 

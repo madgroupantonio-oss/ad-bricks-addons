@@ -74,7 +74,7 @@ class AD_Events_Element_List extends \Bricks\Element {
 		$this->controls['adEvEmpty'] = array(
 			'label'       => __( 'Testo senza eventi', 'ad-bricks-addons' ),
 			'type'        => 'text',
-			'placeholder' => ad_events_view_defaults()['empty'],
+			'placeholder' => __( 'Non ci sono eventi in programma.', 'ad-bricks-addons' ),
 		);
 
 		foreach ( ad_events_query_controls() as $key => $control ) {

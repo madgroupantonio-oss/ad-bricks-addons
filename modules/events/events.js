@@ -21,7 +21,17 @@
     watchMore(box);
     box.dispatchEvent(new CustomEvent('ad:events', { bubbles: true }));
   }
+  /* Più elenchi nella stessa pagina: un link conosce solo le scelte di quando è stato scritto,
+     quelle fatte dopo negli altri elenchi stanno nell'indirizzo attuale. */
+  function keepOthers(box, href) {
+    var url = new URL(href, location.href), mine = 'ev[' + box.id.replace('ad-events-', '') + ']';
+    var other = function (k) { return k.indexOf('ev[') === 0 && k.indexOf(mine) !== 0; };
+    Array.from(url.searchParams.keys()).filter(other).forEach(function (k) { url.searchParams.delete(k); });
+    new URL(location.href).searchParams.forEach(function (v, k) { if (other(k)) url.searchParams.set(k, v); });
+    return url.href;
+  }
   function load(box, url) {
+    url = keepOthers(box, url);
     fetchView(box, url).then(function (next) {
       var focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement : null;
       var label = focus && (focus.getAttribute('aria-label') || focus.textContent);
@@ -31,6 +41,8 @@
         var same = [].find.call(next.querySelectorAll('a,button,input'), function (el) { return (el.getAttribute('aria-label') || el.textContent) === label; });
         if (same) same.focus({ preventScroll: true });
       }
+      // Dal fondo di un elenco lungo si torna al suo inizio.
+      if (next.getBoundingClientRect().top < 0) next.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' });
       changed(next);
     }).catch(function () { location.href = url; });
   }

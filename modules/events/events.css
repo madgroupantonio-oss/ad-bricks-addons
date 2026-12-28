@@ -23,7 +23,7 @@
 .ad-ev-day b{font-size:24px}
 .ad-ev-day span{font-size:14px}
 .ad-ev-img{display:block;width:100%;height:100%;object-fit:cover}
-.is-expired :is(.ad-ev-img,.ad-ev-day){filter:grayscale(1)}
+.ad-events:not(.is-past) .is-expired :is(.ad-ev-img,.ad-ev-day){filter:grayscale(1)}
 
 /* Griglia */
 .is-grid .ad-ev-card{overflow:clip;background:var(--ad-ev-bg,#fff);color:var(--ad-ev-color,#12171A)}

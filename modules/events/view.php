@@ -62,13 +62,13 @@ function ad_events_view_defaults() {
 		'unique'   => false,
 		'place'    => '',
 		'exclude'  => 0,
-		'order'    => 'ASC',
+		'order'    => '',
 		'per_page' => 9,
 		'paging'   => 'more',
 		'filters'  => array(),
 		'button'   => '',
 		'image'    => 'large',
-		'empty'    => __( 'Non ci sono eventi in programma.', 'ad-bricks-addons' ),
+		'empty'    => '',
 	);
 }
 
@@ -111,7 +111,25 @@ function ad_events_state_url( $id, $state, $change ) {
 	// remove_query_arg non conosce le chiavi annidate.
 	$url = preg_replace( '/([?&])ev(%5B|\[)[^&#]*(&|(?=#)|$)/i', '$1', $url );
 	$url = rtrim( str_replace( '?&', '?', $url ), '?&' );
-	return $state ? add_query_arg( rawurlencode_deep( array( 'ev' => array( $id => $state ) ) ), $url ) : $url;
+	$all = array_filter( array( $id => $state ) + ad_events_other_states( $id ) );
+	return $all ? add_query_arg( rawurlencode_deep( array( 'ev' => $all ) ), $url ) : $url;
+}
+
+/** Scelte fatte negli altri elenchi della pagina: cambiare pagina in uno non azzera gli altri. */
+function ad_events_other_states( $id ) {
+	$out = array();
+	$raw = isset( $_GET['ev'] ) && is_array( $_GET['ev'] ) ? array_slice( array_keys( $_GET['ev'] ), 0, 10 ) : array(); // phpcs:ignore WordPress.Security -- solo i nomi, puliti qui sotto.
+	foreach ( $raw as $other ) {
+		$other = (string) $other;
+		if ( $other !== (string) $id && preg_match( '/^[a-z0-9_-]{1,60}$/i', $other ) ) {
+			$state = array_filter( ad_events_state( $other ) );
+			if ( 1 === ( $state['page'] ?? 0 ) ) {
+				unset( $state['page'] );
+			}
+			$out[ $other ] = $state;
+		}
+	}
+	return array_filter( $out );
 }
 
 function ad_events_render( $settings ) {
@@ -141,9 +159,10 @@ function ad_events_render_view( $settings ) {
 		'per_page' => max( 1, min( 100, (int) $s['per_page'] ) ),
 		'page'     => $state['page'],
 	);
-	if ( 'past' === $state['when'] ) {
-		$args['order'] = 'DESC';
+	if ( $state['when'] ) {
+		$args['order'] = '';
 	}
+	$past = 'past' === $args['scope'];
 	// Se la lista è limitata a certe categorie, l'indirizzo non può mostrarne altre.
 	if ( $state['cat'] && $s['cats'] && ! in_array( $state['cat'], wp_list_pluck( ad_events_filter_terms( $s ), 'slug' ), true ) ) {
 		$args['cats'] = (array) $s['cats'];
@@ -152,6 +171,7 @@ function ad_events_render_view( $settings ) {
 	if ( $by_month ) {
 		$month            = $state['month'] ? $state['month'] : ( preg_match( '/^\d{4}-\d\d$/', $s['month'] ) ? $s['month'] : ad_events_first_month( $args ) );
 		$args['scope']    = 'month';
+		$past             = false;
 		$args['month']    = $month;
 		$args['per_page'] = -1;
 		$args['unique']   = false;
@@ -159,7 +179,15 @@ function ad_events_render_view( $settings ) {
 	$result = ad_events_query( $args );
 	$items  = ad_events_data_list( $result['items'] );
 
-	$html = '<section class="ad-events is-' . esc_attr( $s['layout'] ) . '" id="ad-events-' . esc_attr( $id ) . '" data-paging="' . esc_attr( $s['paging'] ) . '" aria-label="' . esc_attr__( 'Eventi', 'ad-bricks-addons' ) . '">';
+	// In un elenco di soli passati "Scaduto" su ogni scheda non dice nulla.
+	if ( $past ) {
+		$items = array_map( fn( $o ) => array( 'badge' => '' ) + $o, $items );
+	}
+	if ( '' === (string) $s['empty'] ) {
+		$s['empty'] = $past ? __( 'Non ci sono eventi passati.', 'ad-bricks-addons' ) : __( 'Non ci sono eventi in programma.', 'ad-bricks-addons' );
+	}
+
+	$html = '<section class="ad-events is-' . esc_attr( $s['layout'] ) . ( $past ? ' is-past' : '' ) . '" id="ad-events-' . esc_attr( $id ) . '" data-paging="' . esc_attr( $s['paging'] ) . '" aria-label="' . esc_attr__( 'Eventi', 'ad-bricks-addons' ) . '">';
 	$html .= ad_events_render_filters( $s, $id, $state );
 	if ( $by_month ) {
 		$html .= ad_events_render_month_nav( $id, $state, $month );
@@ -243,6 +271,11 @@ function ad_events_render_filters( $s, $id, $state ) {
 		$html .= '<form class="ad-events-search" method="get" role="search" action="' . esc_url( ad_events_state_url( $id, array(), array() ) ) . '">';
 		foreach ( array( 'cat', 'when', 'month' ) as $key ) {
 			$html .= $state[ $key ] ? '<input type="hidden" name="ev[' . esc_attr( $id ) . '][' . $key . ']" value="' . esc_attr( $state[ $key ] ) . '">' : '';
+		}
+		foreach ( ad_events_other_states( $id ) as $other => $choices ) {
+			foreach ( $choices as $key => $value ) {
+				$html .= '<input type="hidden" name="ev[' . esc_attr( $other ) . '][' . esc_attr( $key ) . ']" value="' . esc_attr( $value ) . '">';
+			}
 		}
 		$html .= '<label for="ad-ev-q-' . esc_attr( $id ) . '">' . esc_html__( 'Cerca un evento', 'ad-bricks-addons' ) . '</label><input type="search" id="ad-ev-q-' . esc_attr( $id ) . '" name="ev[' . esc_attr( $id ) . '][q]" value="' . esc_attr( $state['q'] ) . '"><button type="submit">' . esc_html__( 'Cerca', 'ad-bricks-addons' ) . '</button></form>';
 	}

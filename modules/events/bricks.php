@@ -101,10 +101,11 @@ function ad_events_query_controls( $required = array() ) {
 			'label'       => __( 'Ordine', 'ad-bricks-addons' ),
 			'type'        => 'select',
 			'options'     => array(
-				'ASC'  => __( 'Dal più vicino', 'ad-bricks-addons' ),
-				'DESC' => __( 'Dal più lontano', 'ad-bricks-addons' ),
+				'ASC'  => __( 'Dalla data più vecchia', 'ad-bricks-addons' ),
+				'DESC' => __( 'Dalla data più recente', 'ad-bricks-addons' ),
 			),
-			'placeholder' => __( 'Dal più vicino', 'ad-bricks-addons' ),
+			'placeholder' => __( 'Automatico', 'ad-bricks-addons' ),
+			'description' => __( 'Automatico: in programma dal più vicino, passati dal più recente.', 'ad-bricks-addons' ),
 			'inline'      => true,
 		),
 		'adEvPerPage'  => array(
@@ -136,7 +137,7 @@ function ad_events_bricks_args( $settings ) {
 		'featured' => ! empty( $settings['adEvFeatured'] ),
 		'unique'   => ! empty( $settings['adEvUnique'] ),
 		'exclude'  => ! empty( $settings['adEvExclude'] ) && 'ad_event' === get_post_type( $post ) ? $post : 0,
-		'order'    => $settings['adEvOrder'] ?? 'ASC',
+		'order'    => $settings['adEvOrder'] ?? '',
 		'per_page' => (int) ( $settings['adEvPerPage'] ?? 9 ),
 	);
 }
