@@ -20,7 +20,7 @@ fi
 
 rm -rf dist
 mkdir -p dist/ad-bricks-addons
-cp -r ad-bricks-addons.php includes modules README.md CHANGELOG.md dist/ad-bricks-addons/
+cp -r ad-bricks-addons.php assets includes modules README.md CHANGELOG.md dist/ad-bricks-addons/
 (cd dist && zip -qr ad-bricks-addons.zip ad-bricks-addons)
 rm -rf dist/ad-bricks-addons
 printf '%s\n' "$notes" > dist/notes.md

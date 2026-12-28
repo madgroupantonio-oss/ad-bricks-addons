@@ -8,22 +8,43 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Nomi dei moduli. Per aggiungerne uno: crea modules/<nome>/<nome>.php,
- * aggiungi <nome> qui e la sua descrizione in ad_addons_module_info().
+ * Nomi dei moduli, nell'ordine in cui compaiono nel pannello.
+ * Per aggiungerne uno: crea modules/<nome>/<nome>.php, se serve
+ * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale' );
+	return array( 'scale', 'gsap', 'text', 'lenis', 'maintenance' );
 }
 
 /**
- * Titolo e descrizione dei moduli, per la pagina impostazioni.
+ * Titolo e descrizione dei moduli, per il pannello.
  * Separati dall'elenco perché le traduzioni non vanno usate prima di `init`.
  */
 function ad_addons_module_info() {
 	return array(
-		'scale' => array(
+		'scale'       => array(
 			'label' => __( 'Scala progressiva', 'ad-bricks-addons' ),
-			'desc'  => __( 'Mantiene le proporzioni del layout su schermi più grandi e più piccoli. Per provare una pagina senza scala aggiungi ?ad-scale=off all\'indirizzo.', 'ad-bricks-addons' ),
+			'desc'  => __( 'Mantiene le proporzioni del layout su schermi più grandi e più piccoli.', 'ad-bricks-addons' ),
+			'off'   => 'ad-scale',
+		),
+		'gsap'        => array(
+			'label' => __( 'Animazioni GSAP', 'ad-bricks-addons' ),
+			'desc'  => __( 'Aggiunge il gruppo "AD Animazione" agli elementi di Bricks: scegli modello e valori dai menu, senza scrivere data-animate a mano.', 'ad-bricks-addons' ),
+			'off'   => 'ad-gsap',
+		),
+		'text'        => array(
+			'label' => __( 'Testi animati', 'ad-bricks-addons' ),
+			'desc'  => __( 'Aggiunge il gruppo "AD Testo animato" a titoli e testi: lettere, parole, righe, macchina da scrivere, evidenziatore, scritta scorrevole.', 'ad-bricks-addons' ),
+			'off'   => 'ad-text',
+		),
+		'lenis'       => array(
+			'label' => __( 'Smooth scroll', 'ad-bricks-addons' ),
+			'desc'  => __( 'Scorrimento fluido con Lenis. Quando è acceso sostituisce quello di SNN.', 'ad-bricks-addons' ),
+			'off'   => 'ad-lenis',
+		),
+		'maintenance' => array(
+			'label' => __( 'Modalità manutenzione', 'ad-bricks-addons' ),
+			'desc'  => __( 'Mostra ai visitatori una pagina di cortesia. Gli amministratori vedono il sito normale.', 'ad-bricks-addons' ),
 		),
 	);
 }
@@ -46,10 +67,87 @@ function ad_addons_load_modules() {
 
 /** Vero dentro l'editor di Bricks. Da usare da `wp` in poi. */
 function ad_addons_is_builder() {
-	foreach ( array( 'bricks_is_builder', 'bricks_is_builder_main', 'bricks_is_builder_iframe' ) as $fn ) {
+	foreach ( array( 'bricks_is_builder', 'bricks_is_builder_main', 'bricks_is_builder_iframe', 'bricks_is_builder_call' ) as $fn ) {
 		if ( function_exists( $fn ) && call_user_func( $fn ) ) {
 			return true;
 		}
 	}
 	return isset( $_GET['bricks'] ); // phpcs:ignore WordPress.Security.NonceVerification
 }
+
+/** Interruttore di emergenza: ?ad-gsap=off spegne il modulo solo per quella visita. */
+function ad_addons_switched_off( $module ) {
+	return isset( $_GET[ 'ad-' . $module ] ) && 'off' === $_GET[ 'ad-' . $module ]; // phpcs:ignore WordPress.Security.NonceVerification
+}
+
+/**
+ * Carica GSAP e ScrollTrigger usando la copia di SNN Child, con gli stessi nomi,
+ * così sulla pagina ce n'è sempre una sola. Falso se SNN non c'è.
+ */
+function ad_addons_enqueue_gsap( $data_animate = false ) {
+	if ( ! defined( 'SNN_URL_ASSETS' ) && ! wp_script_is( 'gsap-js', 'registered' ) ) {
+		return false;
+	}
+	$scripts = array(
+		'gsap-js'    => array( 'js/gsap.min.js', array() ),
+		'gsap-st-js' => array( 'js/ScrollTrigger.min.js', array( 'gsap-js' ) ),
+	);
+	if ( $data_animate ) {
+		$scripts['gsap-data-js'] = array( 'js/gsap-data-animate.js', array( 'gsap-st-js' ) );
+	}
+	foreach ( $scripts as $handle => $script ) {
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script( $handle, SNN_URL_ASSETS . $script[0], $script[1], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters
+		}
+		wp_enqueue_script( $handle );
+	}
+	return true;
+}
+
+/**
+ * Aggiunge controlli agli elementi di Bricks.
+ *
+ * @param string[] $elements  Nomi degli elementi.
+ * @param string   $group_key Chiave del gruppo.
+ * @param callable $title     Restituisce il titolo del gruppo.
+ * @param callable $controls  Restituisce i controlli. Come il titolo, è chiamata solo
+ *                            quando Bricks li chiede: prima di `init` non si può tradurre.
+ */
+function ad_addons_add_controls( $elements, $group_key, $title, $controls ) {
+	static $done = array();
+	foreach ( $elements as $name ) {
+		if ( ! is_string( $name ) || isset( $done[ $group_key ][ $name ] ) ) {
+			continue;
+		}
+		$done[ $group_key ][ $name ] = true;
+		add_filter(
+			"bricks/elements/{$name}/control_groups",
+			function ( $groups ) use ( $group_key, $title ) {
+				$groups               = (array) $groups;
+				$groups[ $group_key ] = array(
+					'tab'   => 'content',
+					'title' => $title(),
+				);
+				return $groups;
+			}
+		);
+		add_filter(
+			"bricks/elements/{$name}/controls",
+			function ( $existing ) use ( $controls ) {
+				return array_merge( (array) $existing, $controls() );
+			}
+		);
+	}
+}
+
+/** Se cambia la modalità manutenzione, svuota la cache di SiteGround: altrimenti si vedrebbero le pagine vecchie. */
+add_action(
+	'update_option_ad_addons_options',
+	function ( $old, $new ) {
+		if ( ! empty( $old['maintenance_enabled'] ) !== ! empty( $new['maintenance_enabled'] ) && function_exists( 'sg_cachepress_purge_cache' ) ) {
+			sg_cachepress_purge_cache();
+		}
+	},
+	10,
+	2
+);

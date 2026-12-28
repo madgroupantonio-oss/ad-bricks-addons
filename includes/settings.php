@@ -2,19 +2,42 @@
 /**
  * Pannello del plugin: voce "AD Addons" nel menu principale di WordPress,
  * indipendente dal pannello di SNN e dal menu Impostazioni.
- * I moduli aggiungono i propri campi con il filtro `ad_addons_fields`.
- * Gli interruttori dei moduli (<nome>_enabled) sono sempre presenti.
  *
- * Ogni campo: key, label, type (checkbox|number|select|text), default, section,
- * e opzionali: desc, min, max, step, options (per select).
+ * Ogni modulo dichiara i suoi campi in modules/<nome>/fields.php oppure con il
+ * filtro `ad_addons_fields`. Campo: key, label, type (checkbox|number|select|
+ * text|textarea|image|secret), default, section, module, e opzionali: desc, min,
+ * max, step, options. I campi `secret` non vengono mai esportati.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function ad_addons_fields() {
-	return apply_filters( 'ad_addons_fields', array() );
+/** Campi dichiarati nel file di un modulo, anche se il modulo è spento. */
+function ad_addons_module_fields( $module ) {
+	static $cache = array();
+	if ( ! isset( $cache[ $module ] ) ) {
+		$file             = AD_ADDONS_DIR . "modules/{$module}/fields.php";
+		$fields           = is_readable( $file ) ? include $file : array();
+		$cache[ $module ] = array_map(
+			function ( $field ) use ( $module ) {
+				return $field + array( 'module' => $module );
+			},
+			$fields
+		);
+	}
+	return $cache[ $module ];
+}
+
+/** Campi dei moduli accesi, o di tutti i moduli (serve per importare). */
+function ad_addons_fields( $all = false ) {
+	$fields = array();
+	foreach ( ad_addons_modules() as $module ) {
+		if ( $all || ad_addons_module_active( $module ) ) {
+			$fields = array_merge( $fields, ad_addons_module_fields( $module ) );
+		}
+	}
+	return apply_filters( 'ad_addons_fields', $fields );
 }
 
 function ad_addons_get( $key ) {
@@ -38,6 +61,18 @@ add_action(
 );
 
 add_action(
+	'admin_enqueue_scripts',
+	function ( $hook ) {
+		if ( 'toplevel_page_ad-addons' !== $hook ) {
+			return;
+		}
+		wp_enqueue_media();
+		wp_enqueue_style( 'ad-addons-admin', AD_ADDONS_URL . 'assets/admin.css', array(), AD_ADDONS_VERSION );
+		wp_enqueue_script( 'ad-addons-admin', AD_ADDONS_URL . 'assets/admin.js', array(), AD_ADDONS_VERSION, true );
+	}
+);
+
+add_action(
 	'admin_init',
 	function () {
 		register_setting(
@@ -54,8 +89,8 @@ add_action(
 function ad_addons_sanitize( $input ) {
 	$input = is_array( $input ) ? $input : array();
 
-	// Si parte dai valori salvati: un modulo spento non registra i suoi campi,
-	// ma le sue impostazioni devono restare per quando viene riacceso.
+	// Si parte dai valori salvati: ogni scheda invia solo i suoi campi, e un
+	// modulo spento deve conservare le impostazioni per quando viene riacceso.
 	$out = get_option( 'ad_addons_options', array() );
 	$out = is_array( $out ) ? $out : array();
 
@@ -66,136 +101,208 @@ function ad_addons_sanitize( $input ) {
 		}
 	}
 
-	// Nota: options.php ha già tolto gli slash, quindi niente wp_unslash qui
-	// (altrimenti si perdono i backslash delle espressioni regolari).
-	foreach ( ad_addons_fields() as $field ) {
-		$key = $field['key'];
-		if ( ! array_key_exists( $key, $input ) ) {
-			continue; // Campo non presente nel modulo inviato: resta com'era.
-		}
-		$raw = $input[ $key ];
-
-		switch ( $field['type'] ) {
-			case 'checkbox':
-				$out[ $key ] = empty( $raw ) ? 0 : 1;
-				break;
-			case 'number':
-				if ( is_numeric( $raw ) ) {
-					$n = (float) $raw;
-					if ( isset( $field['min'] ) ) {
-						$n = max( (float) $field['min'], $n );
-					}
-					if ( isset( $field['max'] ) ) {
-						$n = min( (float) $field['max'], $n );
-					}
-					$out[ $key ] = $n;
-				} else {
-					$out[ $key ] = $field['default'];
-				}
-				break;
-			case 'select':
-				$out[ $key ] = ( is_scalar( $raw ) && isset( $field['options'][ $raw ] ) ) ? $raw : $field['default'];
-				break;
-			default:
-				$out[ $key ] = is_scalar( $raw ) ? sanitize_text_field( $raw ) : $field['default'];
+	foreach ( ad_addons_fields( true ) as $field ) {
+		if ( array_key_exists( $field['key'], $input ) ) {
+			$out[ $field['key'] ] = ad_addons_sanitize_field( $field, $input[ $field['key'] ] );
 		}
 	}
 	return $out;
 }
 
-/** Il campo nascosto invia 0 quando la casella è vuota. */
-function ad_addons_render_checkbox( $key, $val ) {
-	printf(
-		'<input type="hidden" name="ad_addons_options[%1$s]" value="0"><input type="checkbox" id="%1$s" name="ad_addons_options[%1$s]" value="1" %2$s>',
-		esc_attr( $key ),
-		checked( 1, (int) $val, false )
-	);
+/**
+ * Pulisce un valore in base al tipo di campo.
+ * Nota: options.php ha già tolto gli slash, quindi niente wp_unslash qui
+ * (altrimenti si perdono i backslash delle espressioni regolari).
+ */
+function ad_addons_sanitize_field( $field, $raw ) {
+	if ( ! is_scalar( $raw ) ) {
+		return $field['default'];
+	}
+	switch ( $field['type'] ) {
+		case 'checkbox':
+			return empty( $raw ) ? 0 : 1;
+		case 'number':
+			if ( ! is_numeric( $raw ) ) {
+				return $field['default'];
+			}
+			$n = (float) $raw;
+			if ( isset( $field['min'] ) ) {
+				$n = max( (float) $field['min'], $n );
+			}
+			if ( isset( $field['max'] ) ) {
+				$n = min( (float) $field['max'], $n );
+			}
+			return $n;
+		case 'select':
+			return isset( $field['options'][ $raw ] ) ? $raw : $field['default'];
+		case 'textarea':
+			return sanitize_textarea_field( $raw );
+		case 'image':
+			return esc_url_raw( $raw );
+		default:
+			return sanitize_text_field( $raw );
+	}
 }
 
-function ad_addons_render_modules() {
-	$info = ad_addons_module_info();
+/* ---------- Pannello ---------- */
 
-	echo '<h2>' . esc_html__( 'Moduli', 'ad-bricks-addons' ) . '</h2>';
-	echo '<p>' . esc_html__( 'Accendi un modulo e salva: le sue impostazioni compaiono qui sotto. Se lo spegni, i valori restano salvati.', 'ad-bricks-addons' ) . '</p>';
-	echo '<table class="form-table" role="presentation">';
-	foreach ( ad_addons_modules() as $module ) {
-		$key = $module . '_enabled';
-		echo '<tr><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $info[ $module ]['label'] ) . '</label></th><td>';
-		ad_addons_render_checkbox( $key, ad_addons_module_active( $module ) );
-		echo '<p class="description">' . esc_html( $info[ $module ]['desc'] ) . '</p></td></tr>';
+function ad_addons_page_url( $tab = '' ) {
+	return add_query_arg( array_filter( array( 'page' => 'ad-addons', 'tab' => $tab ) ), admin_url( 'admin.php' ) );
+}
+
+/** Schede: Moduli, una per ogni modulo acceso con impostazioni, Strumenti. */
+function ad_addons_tabs() {
+	$info = ad_addons_module_info();
+	$tabs = array( '' => __( 'Moduli', 'ad-bricks-addons' ) );
+	foreach ( ad_addons_fields() as $field ) {
+		$module = isset( $field['module'] ) ? $field['module'] : '';
+		if ( isset( $info[ $module ] ) ) {
+			$tabs[ $module ] = $info[ $module ]['label'];
+		}
 	}
-	echo '</table>';
+	$tabs['strumenti'] = __( 'Esporta e importa', 'ad-bricks-addons' );
+	return $tabs;
 }
 
 function ad_addons_render_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
+	$tabs = ad_addons_tabs();
+	$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	$tab  = isset( $tabs[ $tab ] ) ? $tab : '';
 
+	echo '<div class="wrap ad-panel"><h1>AD Addons <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1>';
+	echo '<hr class="wp-header-end">';
+	settings_errors(); // Fuori dal menu Impostazioni WordPress non mostra da solo la conferma di salvataggio.
+
+	echo '<nav class="ad-tabs" aria-label="' . esc_attr__( 'Sezioni', 'ad-bricks-addons' ) . '">';
+	foreach ( $tabs as $slug => $label ) {
+		printf( '<a href="%s"%s>%s</a>', esc_url( ad_addons_page_url( $slug ) ), $slug === $tab ? ' aria-current="page"' : '', esc_html( $label ) );
+	}
+	echo '</nav>';
+
+	if ( 'strumenti' === $tab ) {
+		ad_addons_render_tools();
+	} else {
+		echo '<form method="post" action="options.php">';
+		settings_fields( 'ad_addons' );
+		if ( '' === $tab ) {
+			ad_addons_render_modules();
+		} else {
+			ad_addons_render_fields( $tab );
+		}
+		echo '<div class="ad-savebar"><button type="submit" id="submit" class="ad-btn ad-btn-primary">' . esc_html__( 'Salva', 'ad-bricks-addons' ) . '</button></div></form>';
+	}
+	echo '</div>';
+}
+
+/** Il campo nascosto invia 0 quando l'interruttore è spento. */
+function ad_addons_render_checkbox( $key, $val, $describedby = '' ) {
+	printf(
+		'<input type="hidden" name="ad_addons_options[%1$s]" value="0"><input type="checkbox" role="switch" class="ad-switch" id="%1$s" name="ad_addons_options[%1$s]" value="1" %2$s%3$s>',
+		esc_attr( $key ),
+		checked( 1, (int) $val, false ),
+		$describedby ? ' aria-describedby="' . esc_attr( $describedby ) . '"' : ''
+	);
+}
+
+function ad_addons_render_modules() {
+	$info = ad_addons_module_info();
+	$tabs = ad_addons_tabs();
+
+	echo '<p class="ad-intro">' . esc_html__( 'Accendi solo quello che usi: un modulo spento non carica nulla sul sito e conserva le sue impostazioni.', 'ad-bricks-addons' ) . '</p><div class="ad-card">';
+	foreach ( ad_addons_modules() as $module ) {
+		$key = $module . '_enabled';
+		echo '<div class="ad-row"><div class="ad-row-text"><label for="' . esc_attr( $key ) . '">' . esc_html( $info[ $module ]['label'] ) . '</label>';
+		echo '<p id="' . esc_attr( $key ) . '-desc">' . esc_html( $info[ $module ]['desc'] ) . '</p>';
+		if ( ! empty( $info[ $module ]['off'] ) && ad_addons_module_active( $module ) ) {
+			/* translators: %s: parametro da aggiungere all'indirizzo */
+			echo '<p>' . wp_kses( sprintf( __( 'Emergenza: aggiungi %s all\'indirizzo di una pagina per vederla senza questo modulo.', 'ad-bricks-addons' ), '<code>?' . $info[ $module ]['off'] . '=off</code>' ), array( 'code' => array() ) ) . '</p>';
+		}
+		echo '</div><div class="ad-row-side">';
+		if ( isset( $tabs[ $module ] ) ) {
+			echo '<a href="' . esc_url( ad_addons_page_url( $module ) ) . '">' . esc_html__( 'Impostazioni', 'ad-bricks-addons' ) . '</a>';
+		}
+		ad_addons_render_checkbox( $key, ad_addons_module_active( $module ), $key . '-desc' );
+		echo '</div></div>';
+	}
+	echo '</div>';
+}
+
+function ad_addons_render_fields( $module ) {
 	$sections = array();
 	foreach ( ad_addons_fields() as $field ) {
-		$sections[ $field['section'] ][] = $field;
-	}
-
-	echo '<div class="wrap"><h1>AD Addons</h1>';
-	settings_errors(); // Fuori dal menu Impostazioni WordPress non mostra da solo la conferma di salvataggio.
-	echo '<form method="post" action="options.php">';
-	settings_fields( 'ad_addons' );
-	ad_addons_render_modules();
-
-	foreach ( $sections as $title => $fields ) {
-		echo '<h2>' . esc_html( $title ) . '</h2><table class="form-table" role="presentation">';
-		foreach ( $fields as $field ) {
-			$key  = $field['key'];
-			$val  = ad_addons_get( $key );
-			$name = 'ad_addons_options[' . $key . ']';
-
-			echo '<tr><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $field['label'] ) . '</label></th><td>';
-
-			switch ( $field['type'] ) {
-				case 'checkbox':
-					ad_addons_render_checkbox( $key, $val );
-					break;
-				case 'number':
-					printf(
-						'<input type="number" class="small-text" id="%1$s" name="%2$s" value="%3$s"%4$s%5$s step="%6$s">',
-						esc_attr( $key ),
-						esc_attr( $name ),
-						esc_attr( $val ),
-						isset( $field['min'] ) ? ' min="' . esc_attr( $field['min'] ) . '"' : '',
-						isset( $field['max'] ) ? ' max="' . esc_attr( $field['max'] ) . '"' : '',
-						esc_attr( isset( $field['step'] ) ? $field['step'] : 'any' )
-					);
-					break;
-				case 'select':
-					printf( '<select id="%1$s" name="%2$s">', esc_attr( $key ), esc_attr( $name ) );
-					foreach ( $field['options'] as $opt_value => $opt_label ) {
-						printf(
-							'<option value="%1$s" %2$s>%3$s</option>',
-							esc_attr( $opt_value ),
-							selected( $val, $opt_value, false ),
-							esc_html( $opt_label )
-						);
-					}
-					echo '</select>';
-					break;
-				default:
-					printf(
-						'<input type="text" class="large-text code" id="%1$s" name="%2$s" value="%3$s">',
-						esc_attr( $key ),
-						esc_attr( $name ),
-						esc_attr( $val )
-					);
-			}
-
-			if ( ! empty( $field['desc'] ) ) {
-				echo '<p class="description">' . esc_html( $field['desc'] ) . '</p>';
-			}
-			echo '</td></tr>';
+		if ( isset( $field['module'] ) && $field['module'] === $module ) {
+			$sections[ $field['section'] ][] = $field;
 		}
-		echo '</table>';
 	}
+	do_action( 'ad_addons_before_fields', $module );
+	foreach ( $sections as $title => $fields ) {
+		echo '<section class="ad-card"><h2>' . esc_html( $title ) . '</h2>';
+		foreach ( $fields as $field ) {
+			ad_addons_render_field( $field );
+		}
+		echo '</section>';
+	}
+}
 
-	submit_button();
-	echo '</form></div>';
+function ad_addons_render_field( $field ) {
+	$key  = $field['key'];
+	$val  = ad_addons_get( $key );
+	$name = 'ad_addons_options[' . $key . ']';
+	$desc = empty( $field['desc'] ) ? '' : $key . '-desc';
+	$aria = $desc ? ' aria-describedby="' . esc_attr( $desc ) . '"' : '';
+
+	echo '<div class="ad-field"><div class="ad-field-label"><label for="' . esc_attr( $key ) . '">' . esc_html( $field['label'] ) . '</label></div><div class="ad-field-input">';
+	switch ( $field['type'] ) {
+		case 'checkbox':
+			ad_addons_render_checkbox( $key, $val, $desc );
+			break;
+		case 'number':
+			printf(
+				'<input type="number" id="%1$s" name="%2$s" value="%3$s"%4$s%5$s step="%6$s"%7$s>',
+				esc_attr( $key ),
+				esc_attr( $name ),
+				esc_attr( $val ),
+				isset( $field['min'] ) ? ' min="' . esc_attr( $field['min'] ) . '"' : '',
+				isset( $field['max'] ) ? ' max="' . esc_attr( $field['max'] ) . '"' : '',
+				esc_attr( isset( $field['step'] ) ? $field['step'] : 'any' ),
+				$aria // phpcs:ignore WordPress.Security.EscapeOutput -- già pulito sopra.
+			);
+			break;
+		case 'select':
+			printf( '<select id="%1$s" name="%2$s"%3$s>', esc_attr( $key ), esc_attr( $name ), $aria ); // phpcs:ignore WordPress.Security.EscapeOutput
+			foreach ( $field['options'] as $opt_value => $opt_label ) {
+				printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $opt_value ), selected( $val, $opt_value, false ), esc_html( $opt_label ) );
+			}
+			echo '</select>';
+			break;
+		case 'textarea':
+			printf( '<textarea id="%1$s" name="%2$s" rows="4"%3$s>%4$s</textarea>', esc_attr( $key ), esc_attr( $name ), $aria, esc_textarea( $val ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+			break;
+		case 'image':
+			printf(
+				'<div class="ad-image"><input type="url" id="%1$s" name="%2$s" value="%3$s"%4$s><button type="button" class="ad-btn" data-ad-media="%1$s">%5$s</button></div>',
+				esc_attr( $key ),
+				esc_attr( $name ),
+				esc_attr( $val ),
+				$aria, // phpcs:ignore WordPress.Security.EscapeOutput
+				esc_html__( 'Scegli immagine', 'ad-bricks-addons' )
+			);
+			break;
+		default:
+			printf(
+				'<input type="%5$s" id="%1$s" name="%2$s" value="%3$s"%4$s autocomplete="off">',
+				esc_attr( $key ),
+				esc_attr( $name ),
+				esc_attr( $val ),
+				$aria, // phpcs:ignore WordPress.Security.EscapeOutput
+				'secret' === $field['type'] ? 'password' : 'text'
+			);
+	}
+	if ( $desc ) {
+		echo '<p id="' . esc_attr( $desc ) . '">' . esc_html( $field['desc'] ) . '</p>';
+	}
+	echo '</div></div>';
 }

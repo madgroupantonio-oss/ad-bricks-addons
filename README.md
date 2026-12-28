@@ -4,6 +4,10 @@ Plugin unico con gli add-on per Bricks / SNN Child.
 
 ## Moduli
 - `scale`: scala progressiva della pagina (zoom in proporzione alla larghezza), con correzione dei font.
+- `gsap`: animazioni da menu a tendina negli elementi Bricks, con la stessa sintassi `data-animate` di SNN Child.
+- `text`: testi animati.
+- `lenis`: smooth scroll.
+- `maintenance`: modalità manutenzione.
 
 I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPress.
 
@@ -11,8 +15,12 @@ I moduli sono spenti di default. Si accendono da AD Addons, nel menu di WordPres
 Plugin > Aggiungi nuovo > Carica plugin, poi AD Addons nel menu di WordPress.
 
 ## Aggiungere un modulo
-1. Crea `modules/<nome>/<nome>.php` e registra i suoi campi con il filtro `ad_addons_fields`.
+1. Crea `modules/<nome>/<nome>.php` e, se ha impostazioni, `modules/<nome>/fields.php` che restituisce l'elenco dei campi.
 2. In `includes/modules.php` aggiungi `<nome>` all'elenco e la sua descrizione.
+
+## Librerie
+- GSAP e ScrollTrigger: non sono inclusi, si usa la copia di SNN Child.
+- Lenis 1.3 (MIT): in `modules/lenis/vendor`.
 
 ## Pubblicare una versione
 1. Aggiorna il numero in `ad-bricks-addons.php` (intestazione e costante) e aggiungi la sezione in `CHANGELOG.md`.
