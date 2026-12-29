@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/role.php';
+require_once __DIR__ . '/network.php';
 require_once __DIR__ . '/dates.php';
 require_once __DIR__ . '/data.php';
 require_once __DIR__ . '/view.php';
@@ -86,10 +88,14 @@ function ad_events_register_content() {
 				'edit_item'     => __( 'Modifica evento', 'ad-bricks-addons' ),
 			),
 			'public'       => true,
+			// Permessi propri, che seguono quelli degli articoli: vedi role.php.
+			'capability_type' => array( 'ad_event', 'ad_events' ),
+			'map_meta_cap' => true,
 			// Senza archivio: su /eventi/ di solito c'è già una pagina vera.
 			'has_archive'  => false,
 			'show_in_menu' => false,
-			'show_in_rest' => true,
+			// Fuori dal sito principale si scrive solo dal nostro pannello.
+			'show_in_rest' => ! ad_net_away(),
 			'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail', 'custom-fields', 'revisions' ),
 			'rewrite'      => array(
 				'slug'       => $slug,
@@ -210,7 +216,9 @@ function ad_events_valid_date( $value ) {
 
 /** Campi aggiunti da chi gestisce il sito: chiave (stabile), etichetta, tipo. */
 function ad_events_custom_fields() {
-	$list = json_decode( (string) ad_addons_get( 'events_custom' ), true );
+	// Con gli eventi di rete i campi in più sono quelli del sito principale.
+	$options = ad_net_away() ? (array) get_blog_option( get_main_site_id(), 'ad_addons_options', array() ) : array();
+	$list    = json_decode( (string) ( ad_net_away() ? $options['events_custom'] ?? '' : ad_addons_get( 'events_custom' ) ), true );
 	return is_array( $list ) ? $list : array();
 }
 

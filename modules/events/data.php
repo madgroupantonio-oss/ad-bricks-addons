@@ -56,7 +56,8 @@ function ad_event_data( $row, $booked = null ) {
 	$mode    = 'online' === $status ? 'online' : ( $m( 'mode' ) ? $m( 'mode' ) : 'person' );
 	$place   = 'online' === $mode ? __( 'Evento online', 'ad-bricks-addons' ) : $m( 'place' );
 
-	$has_booking = (bool) $m( 'booking' );
+	// Gli eventi di rete si comunicano e basta: niente prenotazioni.
+	$has_booking = ! ad_net_on() && (bool) $m( 'booking' );
 	$seats       = null !== $row->seats ? (string) $row->seats : $m( 'seats' );
 	$booked      = null === $booked ? ad_events_booked( array( $row->id ) ) : $booked;
 	$left        = $has_booking && '' !== $seats ? max( 0, (int) $seats - ( $booked[ $row->id ] ?? 0 ) ) : null;

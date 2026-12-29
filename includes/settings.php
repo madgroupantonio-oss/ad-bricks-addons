@@ -233,7 +233,7 @@ function ad_addons_render_modules() {
 		echo '<p id="' . esc_attr( $key ) . '-desc">' . esc_html( $info[ $module ]['desc'] ) . '</p>';
 		$available = ad_addons_module_available( $module );
 		if ( ! $available ) {
-			echo '<p id="' . esc_attr( $key ) . '-why" class="ad-why">' . esc_html__( 'Non disponibile: servono i temi Bricks e SNN Child attivi insieme.', 'ad-bricks-addons' ) . '</p>';
+			echo '<p id="' . esc_attr( $key ) . '-why" class="ad-why">' . esc_html( $info[ $module ]['why'] ?? __( 'Non disponibile: servono i temi Bricks e SNN Child attivi insieme.', 'ad-bricks-addons' ) ) . '</p>';
 		} elseif ( ! empty( $info[ $module ]['off'] ) && ad_addons_module_active( $module ) ) {
 			/* translators: %s: parametro da aggiungere all'indirizzo */
 			echo '<p>' . wp_kses( sprintf( __( 'Emergenza: aggiungi %s all\'indirizzo di una pagina per vederla senza questo modulo.', 'ad-bricks-addons' ), '<code>?' . $info[ $module ]['off'] . '=off</code>' ), array( 'code' => array() ) ) . '</p>';

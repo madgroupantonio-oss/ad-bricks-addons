@@ -11,11 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function ad_events_register_routes() {
 	$staff = function () {
-		return current_user_can( 'edit_others_posts' );
+		return current_user_can( AD_EVENTS_CAP );
 	};
+	// Le prenotazioni hanno dati personali: il ruolo "Gestore eventi" non le vede.
+	$guests = 'ad_events_see_bookings';
 	$post  = function ( $request ) {
 		$id = (int) $request['id'];
-		return 'ad_event' === get_post_type( $id ) && current_user_can( 'edit_post', $id );
+		// Da un altro sito della rete vale solo il numero di rete.
+		return ( ! ad_net_away() || ad_net_is( $id ) ) && 'ad_event' === get_post_type( $id ) && current_user_can( AD_EVENTS_CAP ) && current_user_can( 'edit_post', $id );
 	};
 	$route = function ( $path, $method, $callback, $permission ) {
 		register_rest_route(
@@ -30,20 +33,21 @@ function ad_events_register_routes() {
 	};
 	$route( '/event-booking', 'POST', 'ad_events_rest_book', '__return_true' );
 	$route( '/events', 'GET', 'ad_events_rest_list', $staff );
-	$route( '/events', 'POST', 'ad_events_rest_save', $staff );
+	$route( '/events', 'POST', ad_net_write( 'ad_events_rest_save' ), $staff );
 	$route( '/events/(?P<id>\d+)', 'GET', 'ad_events_rest_get', $post );
-	$route( '/events/(?P<id>\d+)', 'POST', 'ad_events_rest_save', $post );
-	$route( '/events/(?P<id>\d+)', 'DELETE', 'ad_events_rest_trash', $post );
-	$route( '/events/(?P<id>\d+)/duplicate', 'POST', 'ad_events_rest_duplicate', $post );
-	$route( '/events/(?P<id>\d+)/dates/(?P<date>\d+)', 'POST', 'ad_events_rest_save_date', $post );
+	$route( '/events/(?P<id>\d+)', 'POST', ad_net_write( 'ad_events_rest_save' ), $post );
+	$route( '/events/(?P<id>\d+)', 'DELETE', ad_net_write( 'ad_events_rest_trash' ), $post );
+	$route( '/events/(?P<id>\d+)/restore', 'POST', ad_net_write( 'ad_events_rest_restore' ), $post );
+	$route( '/events/(?P<id>\d+)/duplicate', 'POST', ad_net_write( 'ad_events_rest_duplicate' ), $post );
+	$route( '/events/(?P<id>\d+)/dates/(?P<date>\d+)', 'POST', ad_net_write( 'ad_events_rest_save_date' ), $post );
 	$route( '/event-cats', 'GET', 'ad_events_rest_cats', $staff );
-	$route( '/event-cats', 'POST', 'ad_events_rest_save_cat', $staff );
-	$route( '/event-cats/(?P<id>\d+)', 'DELETE', 'ad_events_rest_delete_cat', $staff );
+	$route( '/event-cats', 'POST', 'ad_events_rest_save_cat', 'ad_events_edit_cats' );
+	$route( '/event-cats/(?P<id>\d+)', 'DELETE', 'ad_events_rest_delete_cat', 'ad_events_edit_cats' );
 	$route( '/event-geocode', 'GET', 'ad_events_rest_geocode', $staff );
-	$route( '/event-bookings', 'GET', 'ad_events_rest_bookings', $staff );
-	$route( '/event-bookings/(?P<id>\d+)', 'POST', 'ad_events_rest_save_booking', $staff );
+	$route( '/event-bookings', 'GET', 'ad_events_rest_bookings', $guests );
+	$route( '/event-bookings/(?P<id>\d+)', 'POST', 'ad_events_rest_save_booking', $guests );
 	$admin = function () {
-		return current_user_can( 'manage_options' );
+		return current_user_can( 'manage_options' ) && ! ad_net_away();
 	};
 	$route( '/events-em', 'GET', 'ad_events_rest_em', $admin );
 	$route( '/events-em', 'POST', 'ad_events_rest_em', $admin );
@@ -52,7 +56,7 @@ function ad_events_register_routes() {
 		'POST',
 		'ad_events_rest_fields',
 		function () {
-			return current_user_can( 'manage_options' );
+			return current_user_can( 'manage_options' ) && ! ad_net_away();
 		}
 	);
 }
@@ -86,7 +90,7 @@ function ad_events_plain( $text ) {
 /** Righe dell'elenco: un evento per riga, con la prossima data. */
 function ad_events_rest_list( $request ) {
 	global $wpdb;
-	$view  = in_array( $request['view'], array( 'past', 'draft' ), true ) ? $request['view'] : 'future';
+	$view  = in_array( $request['view'], array( 'past', 'draft', 'trash' ), true ) ? $request['view'] : 'future';
 	$page  = max( 1, (int) $request['page'] );
 	$per   = 30;
 	$now   = current_time( 'mysql' );
@@ -99,20 +103,29 @@ function ad_events_rest_list( $request ) {
 		$where .= $wpdb->prepare( ' AND p.post_title LIKE %s', '%' . $wpdb->esc_like( $like ) . '%' );
 	}
 	$ahead = $wpdb->prepare( "EXISTS (SELECT 1 FROM $dates f WHERE f.event_id = p.ID AND f.status <> %s AND f.end_at >= %s)", AD_EVENTS_REMOVED, $now );
-	if ( 'draft' === $view ) {
+	if ( 'trash' === $view ) {
+		$where .= " AND p.post_status = 'trash'";
+	} elseif ( 'draft' === $view ) {
 		$where .= " AND p.post_status IN ('draft', 'pending', 'future', 'private')";
 	} else {
 		$where .= " AND p.post_status = 'publish' AND " . ( 'past' === $view ? "NOT $ahead" : $ahead );
 	}
 	// La lingua scelta da chi amministra, se il sito ne ha più di una.
-	$where .= apply_filters( 'ad_admin_list_where', '', 'p.ID' );
-	$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} p WHERE $where" );
+	$where .= ad_net_away() ? ' AND ' . ad_net_sql( get_current_blog_id() ) : apply_filters( 'ad_admin_list_where', '', 'p.ID' );
+	if ( ad_net_away() && in_array( $view, array( 'draft', 'trash' ), true ) ) {
+		$where .= ' AND ' . ad_net_sql( get_current_blog_id(), true );
+	}
+	$posts = ad_net_prefix() . 'posts';
+	$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $posts p WHERE $where" );
 	$order = 'future' === $view ? 'ASC' : 'DESC';
-	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT p.ID, $edge AS edge FROM {$wpdb->posts} p LEFT JOIN $dates d ON d.event_id = p.ID AND d.status <> %s WHERE $where GROUP BY p.ID ORDER BY edge $order, p.ID DESC LIMIT %d OFFSET %d", AD_EVENTS_REMOVED, $per, $per * ( $page - 1 ) ) );
+	$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT p.ID, $edge AS edge FROM $posts p LEFT JOIN $dates d ON d.event_id = p.ID AND d.status <> %s WHERE $where GROUP BY p.ID ORDER BY edge $order, p.ID DESC LIMIT %d OFFSET %d", AD_EVENTS_REMOVED, $per, $per * ( $page - 1 ) ) );
 	$items = array();
-	_prime_post_caches( wp_list_pluck( $rows, 'ID' ) );
+	ad_net_away() ? ad_net_prime( wp_list_pluck( $rows, 'ID' ) ) : _prime_post_caches( wp_list_pluck( $rows, 'ID' ) );
+	$sites  = ad_net_on() ? ad_net_sites() : array();
+	$guests = ad_events_see_bookings();
 	foreach ( $rows as $row ) {
-		$id    = (int) $row->ID;
+		$id    = ad_net_id( $row->ID );
+		$owner = $sites ? ad_net_owner( $id ) : 0;
 		$found = null;
 		$count = 0;
 		foreach ( ad_events_get_dates( $id ) as $date ) {
@@ -134,15 +147,33 @@ function ad_events_rest_list( $request ) {
 			'category' => $o ? $o['category'] : '',
 			'color'    => $o ? $o['color'] : '',
 			'badge'    => $o && ! $o['expired'] ? implode( ', ', array_filter( array( $o['badge'], $o['sold_out'] ? __( 'Esaurito', 'ad-bricks-addons' ) : '' ) ) ) : '',
-			'booking'  => (bool) ad_event_meta( $id, 'booking' ),
-			'booked'   => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM(seats) FROM ' . ad_events_table( 'bookings' ) . " WHERE event_id = %d AND status = 'confirmed'", $id ) ),
-			'url'      => 'publish' === get_post_status( $id ) ? get_permalink( $id ) : get_preview_post_link( $id ),
+			// Un evento arrivato da un altro sito si guarda e basta, salvo dal principale.
+			'edit'     => current_user_can( 'edit_post', $id ),
+			'site'     => $owner && get_current_blog_id() !== $owner ? ( $sites[ $owner ] ?? (string) get_blog_option( $owner, 'blogname' ) ) : '',
+			'booking'  => $guests && ad_event_meta( $id, 'booking' ),
+			'booked'   => ! $guests ? 0 : (int) $wpdb->get_var( $wpdb->prepare( 'SELECT SUM(seats) FROM ' . ad_events_table( 'bookings' ) . " WHERE event_id = %d AND status = 'confirmed'", $id ) ),
+			'url'      => 'publish' === get_post_status( $id ) ? ad_events_rest_url( $id ) : get_preview_post_link( $id ),
 		);
 	}
 	return array(
 		'items' => $items,
 		'pages' => (int) ceil( $total / $per ),
 	);
+}
+
+/** Chi vede le prenotazioni: con gli eventi di rete non ce ne sono. */
+function ad_events_see_bookings() {
+	return current_user_can( 'edit_others_posts' ) && ! ad_net_on();
+}
+
+/** Chi crea e cambia le categorie. In rete valgono per tutti i siti: si gestiscono dal principale. */
+function ad_events_edit_cats() {
+	return current_user_can( 'edit_others_posts' ) && ! ad_net_away();
+}
+
+/** Pagina dell'evento: se il sito principale non lo mostra, quella del sito che lo ha creato. */
+function ad_events_rest_url( $id ) {
+	return ad_net_on() && ! ad_net_shown( $id ) ? ad_net_home_url( $id ) : get_permalink( $id );
 }
 
 /** Tutto quello che serve alla schermata di modifica. */
@@ -180,9 +211,12 @@ function ad_events_rest_item( $id ) {
 		'gallery' => array_values( array_filter( array_map( 'ad_events_rest_image', array_filter( explode( ',', $meta['ad_event_gallery'] ) ) ) ) ),
 		'meta'    => $meta,
 		'dates'   => $dates,
-		'url'     => 'publish' === $post->post_status ? get_permalink( $id ) : '',
+		'url'     => 'publish' === $post->post_status ? ad_events_rest_url( $id ) : '',
 		'preview' => get_preview_post_link( $id ),
-	);
+	) + ( ad_net_on() ? array(
+		'site'  => ad_net_owner( $id ),
+		'sites' => ad_net_choice( $id ),
+	) : array() );
 }
 
 function ad_events_rest_image( $id, $size = 'thumbnail' ) {
@@ -209,7 +243,7 @@ function ad_events_rest_save( $request ) {
 		$post['post_content'] = $data['content'];
 	}
 	if ( isset( $data['status'] ) && in_array( $data['status'], array( 'draft', 'publish' ), true ) ) {
-		$post['post_status'] = 'publish' === $data['status'] && ! current_user_can( 'publish_posts' ) ? 'pending' : $data['status'];
+		$post['post_status'] = 'publish' === $data['status'] && ! ad_events_can_publish() ? 'pending' : $data['status'];
 	}
 	// Prima dei salvataggi: una regola sbagliata non deve lasciare un evento a metà.
 	$meta = isset( $data['meta'] ) && is_array( $data['meta'] ) ? $data['meta'] : array();
@@ -245,6 +279,14 @@ function ad_events_rest_save( $request ) {
 			delete_post_thumbnail( $saved );
 		}
 	}
+	if ( ad_net_on() ) {
+		if ( ! $id ) {
+			update_post_meta( $saved, 'ad_event_site', ad_net_working_site() );
+		}
+		if ( isset( $data['sites'] ) || ! $id ) {
+			ad_net_save_choice( $saved, $data['sites'] ?? 'all' );
+		}
+	}
 	ad_events_save_meta( $saved, $meta );
 	do_action( 'ad_event_changed', $saved );
 	clean_post_cache( $saved ); // Le cache di pagina ascoltano questo.
@@ -253,6 +295,11 @@ function ad_events_rest_save( $request ) {
 
 function ad_events_rest_trash( $request ) {
 	return array( 'done' => (bool) wp_trash_post( (int) $request['id'] ) );
+}
+
+/** Dal cestino torna una bozza, così si ricontrolla prima di pubblicarla. */
+function ad_events_rest_restore( $request ) {
+	return array( 'done' => (bool) wp_untrash_post( (int) $request['id'] ) );
 }
 
 function ad_events_rest_duplicate( $request ) {
@@ -265,7 +312,7 @@ function ad_events_rest_duplicate( $request ) {
 				/* translators: %s: titolo dell'evento */
 				'title'  => sprintf( __( '%s (copia)', 'ad-bricks-addons' ), $item['title'] ),
 				'status' => 'draft',
-			) + array_intersect_key( $item, array_flip( array( 'content', 'cats', 'tags', 'cover', 'meta' ) ) )
+			) + array_intersect_key( $item, array_flip( array( 'content', 'cats', 'tags', 'cover', 'meta', 'sites' ) ) )
 		)
 	);
 	return ad_events_rest_save( $copy );

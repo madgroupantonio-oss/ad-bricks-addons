@@ -259,7 +259,7 @@ function ad_events_span() {
 	global $wpdb;
 	static $span = null;
 	if ( null === $span ) {
-		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT MIN(d.start_at) a, MAX(d.start_at) b FROM ' . ad_events_table() . " d INNER JOIN {$wpdb->posts} p ON p.ID = d.event_id WHERE p.post_status = 'publish' AND d.status <> %s", AD_EVENTS_REMOVED ) );
+		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT MIN(d.start_at) a, MAX(d.start_at) b FROM ' . ad_events_table() . ' d INNER JOIN ' . ad_net_prefix() . "posts p ON p.ID = d.event_id WHERE p.post_status = 'publish' AND d.status <> %s", AD_EVENTS_REMOVED ) . ( ad_net_on() ? ' AND ' . ad_net_sql( get_current_blog_id() ) : '' ) );
 		$year = (int) current_time( 'Y' );
 		$span = array(
 			min( ( $year - 2 ) . '-01', $row && $row->a ? substr( $row->a, 0, 7 ) : '9999' ),
