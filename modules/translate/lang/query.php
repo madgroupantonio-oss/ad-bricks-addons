@@ -77,8 +77,16 @@ add_action(
 			} else {
 				return;
 			}
+			$sticky = ad_lang_wants_sticky( $vars['post__in'] ?? array() );
+			if ( $sticky ) {
+				// Gli articoli in evidenza seguono la lingua dell'elenco che li mostra in cima.
+				$asked = $GLOBALS['ad_lang_sticky'] ?? $asked;
+				if ( ! $asked ) {
+					return;
+				}
+			}
 			// Chi chiede un contenuto preciso lo riceve, in qualunque lingua sia.
-			foreach ( array( 'p', 'page_id', 'name', 'pagename', 'attachment', 'attachment_id', 'post__in', 'post_name__in', 'title' ) as $key ) {
+			foreach ( $sticky ? array() : array( 'p', 'page_id', 'name', 'pagename', 'attachment', 'attachment_id', 'post__in', 'post_name__in', 'title' ) as $key ) {
 				if ( ! empty( $vars[ $key ] ) ) {
 					return;
 				}
@@ -120,6 +128,40 @@ add_action(
 		}
 	},
 	99
+);
+
+/** Vero se si chiedono proprio gli articoli in evidenza: tutti, o quelli che WordPress aggiunge in cima a un elenco. */
+function ad_lang_wants_sticky( $ids ) {
+	$sticky = $ids && is_array( $ids ) ? array_map( 'intval', (array) get_option( 'sticky_posts' ) ) : array();
+	$ids    = $sticky ? array_unique( array_map( 'intval', $ids ) ) : array();
+	return $ids && ! array_diff( $ids, $sticky ) && ( isset( $GLOBALS['ad_lang_sticky'] ) || ! array_diff( $sticky, $ids ) );
+}
+
+/*
+ * WordPress mette gli articoli in evidenza in cima agli elenchi con una seconda ricerca, che parte tra questi
+ * due filtri e non sa nulla della prima: qui le si passa la lingua dell'elenco. False vuol dire tutte.
+ */
+add_filter(
+	'posts_results',
+	function ( $posts, $query ) {
+		unset( $GLOBALS['ad_lang_sticky'] );
+		if ( $query->is_home && empty( $query->query_vars['ignore_sticky_posts'] ) && ad_lang_on() ) {
+			$asked = ad_lang_asked( $query->query_vars['lang'] ?? null );
+			if ( null !== $asked || ad_lang_front() ) {
+				$GLOBALS['ad_lang_sticky'] = $asked ?? array( ad_lang_current() );
+			}
+		}
+		return $posts;
+	},
+	10,
+	2
+);
+add_filter(
+	'the_posts',
+	function ( $posts ) {
+		unset( $GLOBALS['ad_lang_sticky'] );
+		return $posts;
+	}
 );
 
 /** Una categoria tradotta al posto di quella scritta nella query, se esiste. */
@@ -276,25 +318,108 @@ add_filter(
 
 /* ---------- Bricks ---------- */
 
-/** Contenuti e categorie scelti a mano in una query: si passa a quelli tradotti. */
-add_filter(
-	'bricks/posts/query_vars',
-	function ( $vars ) {
-		$lang = ad_lang_front() ? ad_lang_current() : '';
-		if ( ! $lang || ! is_array( $vars ) ) {
-			return $vars;
-		}
-		foreach ( array( 'post__in', 'post__not_in', 'post_parent__in' ) as $key ) {
-			if ( ! empty( $vars[ $key ] ) && is_array( $vars[ $key ] ) ) {
-				$vars[ $key ] = array_map( fn( $id ) => ad_lang_swap( $id, $lang ), $vars[ $key ] );
-			}
-		}
-		if ( ! empty( $vars['post_parent'] ) ) {
-			$vars['post_parent'] = ad_lang_swap( $vars['post_parent'], $lang );
-		}
-		ad_lang_map_terms( $vars, $lang );
+/**
+ * Lingua di un ciclo: quella scritta nel Query editor, poi quella del controllo "Lingua", poi quella della pagina.
+ *
+ * @return string Codici separati da virgole, "all" per tutte, vuoto se non si sa.
+ */
+function ad_lang_loop_lang( $vars, $settings ) {
+	if ( isset( $vars['lang'] ) ) {
+		return $vars['lang'];
+	}
+	$pick = is_array( $settings ) ? ( $settings['adLang'] ?? '' ) : '';
+	// Una lingua tolta dal sito vale come "Lingua della pagina".
+	return 'all' === $pick || isset( ad_lang_list()[ $pick ] ) ? $pick : ad_lang_current();
+}
+
+/**
+ * Query di Bricks: la lingua entra negli argomenti, e i contenuti e le categorie scelti a mano passano a quelli tradotti.
+ *
+ * Scriverla negli argomenti serve anche alla cache dei cicli: Bricks la distingue da quelli, e senza lingua
+ * la pagina inglese riceverebbe l'elenco salvato da quella italiana.
+ */
+function ad_lang_loop_vars( $vars, $settings = array() ) {
+	if ( ! is_array( $vars ) || ! ad_lang_on() ) {
 		return $vars;
 	}
+	$want = ad_lang_loop_lang( $vars, $settings );
+	if ( $want ) {
+		$vars['lang'] = $want;
+	}
+	$asked = ad_lang_asked( $want );
+	$lang  = $asked && 1 === count( $asked ) ? $asked[0] : '';
+	if ( ! $lang ) {
+		return $vars;
+	}
+	foreach ( array( 'post__in', 'post__not_in', 'post_parent__in' ) as $key ) {
+		if ( ! empty( $vars[ $key ] ) && is_array( $vars[ $key ] ) ) {
+			$vars[ $key ] = array_values( array_unique( array_map( fn( $id ) => ad_lang_swap( $id, $lang ), $vars[ $key ] ) ) );
+		}
+	}
+	if ( ! empty( $vars['post_parent'] ) ) {
+		$vars['post_parent'] = ad_lang_swap( $vars['post_parent'], $lang );
+	}
+	ad_lang_map_terms( $vars, $lang );
+	return $vars;
+}
+add_filter( 'bricks/posts/query_vars', 'ad_lang_loop_vars', 10, 2 );
+add_filter( 'bricks/related_posts/query_vars', 'ad_lang_loop_vars', 10, 2 );
+
+/** Controllo "Lingua" subito sotto la query. Con Polylang o WPML questo file non si carica. */
+function ad_lang_loop_control( $controls ) {
+	if ( ! is_array( $controls ) || ! isset( $controls['query'] ) || ! ad_lang_on() ) {
+		return $controls;
+	}
+	$control = array_intersect_key( (array) $controls['query'], array_flip( array( 'tab', 'group' ) ) ) + array(
+		'label'       => __( 'Lingua', 'ad-bricks-addons' ),
+		'type'        => 'select',
+		'options'     => array(
+			'page' => __( 'Lingua della pagina', 'ad-bricks-addons' ),
+			'all'  => __( 'Tutte le lingue', 'ad-bricks-addons' ),
+		) + wp_list_pluck( ad_lang_list(), 'name' ),
+		'placeholder' => __( 'Lingua della pagina', 'ad-bricks-addons' ),
+		'inline'      => true,
+		'description' => __( 'Vale per articoli, pagine e altri contenuti tradotti.', 'ad-bricks-addons' ),
+		'required'    => array(
+			array( 'query.objectType', '!=', 'term' ),
+			array( 'query.objectType', '!=', 'user' ),
+			array( 'query.objectType', '!=', 'adEvents' ),
+		),
+	);
+	if ( isset( $controls['hasLoop'] ) ) {
+		$control['required'][] = array( 'hasLoop', '!=', false );
+	}
+	$at = array_search( 'query', array_keys( $controls ), true ) + 1;
+	return array_slice( $controls, 0, $at, true ) + array( 'adLang' => $control ) + array_slice( $controls, $at, null, true );
+}
+foreach ( array( 'section', 'container', 'block', 'div', 'accordion', 'slider', 'accordion-nested', 'slider-nested', 'tabs-nested', 'posts', 'carousel' ) as $ad_lang_name ) {
+	add_filter( "bricks/elements/{$ad_lang_name}/controls", 'ad_lang_loop_control' );
+}
+unset( $ad_lang_name );
+
+/**
+ * Filtri e paginazione in sottofondo: di solito la lingua si legge dalla pagina di partenza. Se il sito
+ * nasconde quell'indirizzo al server, resta il contenuto che Bricks dichiara nella richiesta.
+ */
+add_filter(
+	'rest_request_before_callbacks',
+	function ( $response, $handler, $request ) {
+		if ( 0 !== strpos( $request->get_route(), '/bricks/v1/' ) || ! ad_lang_on() || isset( $_REQUEST['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return $response;
+		}
+		$from = (string) wp_get_raw_referer();
+		if ( '' !== trim( (string) wp_parse_url( $from, PHP_URL_PATH ), '/' ) || wp_parse_url( $from, PHP_URL_QUERY ) ) {
+			return $response;
+		}
+		$id   = $request->get_param( 'postId' );
+		$lang = is_numeric( $id ) ? ad_lang_of( $id ) : '';
+		if ( $lang ) {
+			$GLOBALS['ad_lang_now'] = $lang;
+		}
+		return $response;
+	},
+	10,
+	3
 );
 
 /** Id del contenuto tradotto e online, o quello di partenza. */
