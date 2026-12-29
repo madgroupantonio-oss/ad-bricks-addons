@@ -16,8 +16,7 @@ const AD_EVENTS_MAX     = 366;
 const AD_EVENTS_REMOVED = 'removed';
 
 function ad_events_table( $name = 'dates' ) {
-	global $wpdb;
-	return $wpdb->prefix . 'ad_event_' . $name;
+	return ad_net_prefix() . 'ad_event_' . $name;
 }
 
 function ad_events_install() {
@@ -27,8 +26,9 @@ function ad_events_install() {
 	global $wpdb;
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	$charset  = $wpdb->get_charset_collate();
-	$dates    = ad_events_table();
-	$bookings = ad_events_table( 'bookings' );
+	// Le tabelle di questo sito, anche se adesso legge quelle del principale.
+	$dates    = $wpdb->prefix . 'ad_event_dates';
+	$bookings = $wpdb->prefix . 'ad_event_bookings';
 	dbDelta(
 		"CREATE TABLE $dates (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -236,13 +236,14 @@ add_action(
 
 function ad_events_get_date( $id ) {
 	global $wpdb;
-	return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . ad_events_table() . ' WHERE id = %d', $id ) );
+	$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . ad_events_table() . ' WHERE id = %d', $id ) );
+	return $row ? ad_net_rows( array( $row ) )[0] : null;
 }
 
 /** Tutte le date di un evento, comprese quelle tolte. */
 function ad_events_get_dates( $post_id ) {
 	global $wpdb;
-	return $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . ad_events_table() . ' WHERE event_id = %d ORDER BY start_at', $post_id ) );
+	return ad_net_rows( $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . ad_events_table() . ' WHERE event_id = %d ORDER BY start_at', ad_net_real( $post_id ) ) ) );
 }
 
 /** Posti già prenotati per ogni data: id => numero. */
@@ -273,6 +274,9 @@ function ad_events_booked( $date_ids ) {
 function ad_events_same_date( $date_id ) {
 	global $wpdb;
 	static $cache = array();
+	if ( ad_net_away() ) {
+		return array( (int) $date_id );
+	}
 	$links = function_exists( 'ad_lang_links' ) ? 'ad_lang_links' : 'pll_get_post_translations';
 	if ( isset( $cache[ $date_id ] ) || ! function_exists( $links ) ) {
 		return $cache[ $date_id ] ?? array( (int) $date_id );
@@ -314,11 +318,12 @@ function ad_events_query( $args ) {
 		)
 	);
 	$table = ad_events_table();
+	$pre   = ad_net_prefix();
 	$now   = current_time( 'mysql' );
 	$where = array( "p.post_type = 'ad_event'", "p.post_status = 'publish'", $wpdb->prepare( 'd.status <> %s', AD_EVENTS_REMOVED ) );
-	$join  = "INNER JOIN {$wpdb->posts} p ON p.ID = d.event_id";
-	$meta  = function ( $alias, $key ) use ( $wpdb ) {
-		return $wpdb->prepare( " LEFT JOIN {$wpdb->postmeta} $alias ON $alias.post_id = p.ID AND $alias.meta_key = %s", 'ad_event_' . $key );
+	$join  = "INNER JOIN {$pre}posts p ON p.ID = d.event_id";
+	$meta  = function ( $alias, $key ) use ( $wpdb, $pre ) {
+		return $wpdb->prepare( " LEFT JOIN {$pre}postmeta $alias ON $alias.post_id = p.ID AND $alias.meta_key = %s", 'ad_event_' . $key );
 	};
 
 	if ( 'month' === $args['scope'] && preg_match( '/^\d{4}-(0[1-9]|1[0-2])$/', $args['month'] ) ) {
@@ -331,22 +336,22 @@ function ad_events_query( $args ) {
 		$where[] = $wpdb->prepare( 'd.end_at < %s', $now );
 	}
 	if ( $args['event_id'] ) {
-		$where[] = $wpdb->prepare( 'd.event_id = %d', $args['event_id'] );
+		$where[] = $wpdb->prepare( 'd.event_id = %d', ad_net_real( $args['event_id'] ) );
 	}
 	if ( $args['exclude'] ) {
-		$where[] = $wpdb->prepare( 'd.event_id <> %d', $args['exclude'] );
+		$where[] = $wpdb->prepare( 'd.event_id <> %d', ad_net_real( $args['exclude'] ) );
 	}
 	if ( $args['cats'] ) {
 		$ids = array();
 		foreach ( (array) $args['cats'] as $cat ) {
 			$term = get_term_by( is_numeric( $cat ) ? 'id' : 'slug', $cat, 'ad_event_cat' );
-			$term = apply_filters( 'ad_events_term', $term );
+			$term = ad_net_away() ? $term : apply_filters( 'ad_events_term', $term );
 			if ( $term ) {
 				$ids = array_merge( $ids, array( $term->term_id ), get_term_children( $term->term_id, 'ad_event_cat' ) );
 			}
 		}
-		$ids     = $ids ? implode( ',', array_map( 'absint', $ids ) ) : '0';
-		$where[] = "EXISTS (SELECT 1 FROM {$wpdb->term_relationships} r INNER JOIN {$wpdb->term_taxonomy} t ON t.term_taxonomy_id = r.term_taxonomy_id WHERE r.object_id = p.ID AND t.taxonomy = 'ad_event_cat' AND t.term_id IN ($ids))";
+		$ids     = $ids ? implode( ',', array_map( 'ad_net_real', $ids ) ) : '0';
+		$where[] = "EXISTS (SELECT 1 FROM {$pre}term_relationships r INNER JOIN {$pre}term_taxonomy t ON t.term_taxonomy_id = r.term_taxonomy_id WHERE r.object_id = p.ID AND t.taxonomy = 'ad_event_cat' AND t.term_id IN ($ids))";
 	}
 	if ( $args['status'] ) {
 		$join   .= $meta( 'st', 'status' );
@@ -373,8 +378,11 @@ function ad_events_query( $args ) {
 		$near    = 'future' === $args['scope'] ? 'd2.end_at >= %s AND d2.start_at < d.start_at' : 'd2.end_at < %s AND d2.start_at > d.start_at';
 		$where[] = $wpdb->prepare( "NOT EXISTS (SELECT 1 FROM $table d2 WHERE d2.event_id = d.event_id AND d2.status <> %s AND $near)", AD_EVENTS_REMOVED, $now );
 	}
-	// Con più lingue ognuna mostra solo i suoi eventi.
-	$where = apply_filters( 'ad_events_where', $where );
+	if ( ad_net_on() ) {
+		$where[] = ad_net_sql( get_current_blog_id() );
+	}
+	// Con più lingue ognuna mostra solo i suoi eventi. L'archivio di rete ha una lingua sola.
+	$where = ad_net_away() ? $where : apply_filters( 'ad_events_where', $where );
 
 	$sql    = "FROM $table d $join WHERE " . implode( ' AND ', $where );
 	$total  = max( 0, (int) $wpdb->get_var( "SELECT COUNT(*) $sql" ) - (int) $args['offset'] );
@@ -385,7 +393,7 @@ function ad_events_query( $args ) {
 	$limit  = $per > 0 ? $wpdb->prepare( ' LIMIT %d OFFSET %d', $per, $args['offset'] + $per * ( max( 1, (int) $args['page'] ) - 1 ) ) : ' LIMIT 1000';
 	$items  = $wpdb->get_results( "SELECT d.* $sql ORDER BY d.start_at $order, d.id $order$limit" );
 	$result = array(
-		'items' => $items ? $items : array(),
+		'items' => ad_net_rows( $items ),
 		'total' => $total,
 		'pages' => $per > 0 ? (int) ceil( $total / $per ) : 1,
 	);

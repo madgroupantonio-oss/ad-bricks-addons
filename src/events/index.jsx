@@ -20,7 +20,7 @@ function Tabs({ current }) {
   return (
     <nav className="ad-tabs" aria-label="Sezioni degli eventi">
       <a href={C.url} aria-current={current === 'list' ? 'page' : undefined}>Eventi</a>
-      <a href={link({ vista: 'prenotazioni' })} aria-current={current === 'bookings' ? 'page' : undefined}>Prenotazioni</a>
+      {C.bookings ? <a href={link({ vista: 'prenotazioni' })} aria-current={current === 'bookings' ? 'page' : undefined}>Prenotazioni</a> : null}
       {C.em ? <a href={link({ vista: 'events-manager' })} aria-current={current === 'em' ? 'page' : undefined}>Da Events Manager</a> : null}
       {C.settings ? <a href={C.settings}>Impostazioni</a> : null}
     </nav>
@@ -45,7 +45,7 @@ function List() {
       <Tabs current="list" />
       <Message value={message} />
       <div className="ad-ev-tools">
-        <Segments label="Quali eventi" value={view} onChange={pickView} options={[['future', 'In programma'], ['past', 'Passati'], ['draft', 'Bozze']]} />
+        <Segments label="Quali eventi" value={view} onChange={pickView} options={[['future', 'In programma'], ['past', 'Passati'], ['draft', 'Bozze'], ['trash', 'Cestino']]} />
         <label>Cerca<input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></label>
       </div>
       {!data ? <p>Carico gli eventi…</p> : (
@@ -54,14 +54,14 @@ function List() {
             <article className="ad-ev-row" key={o.id}>
               <span className="ad-ev-dot" style={{ background: o.color || '#fff' }} />
               <div className="ad-ev-row-text">
-                <h2><a href={link({ evento: o.id })}>{o.title || '(senza titolo)'}</a>{o.badge ? <span className="ad-ev-tag">{o.badge}</span> : null}</h2>
-                <p>{o.when || 'Senza data'}{o.repeats && view === 'future' ? ` · ${o.left} ${o.left === 1 ? 'data rimasta' : 'date rimaste'}` : ''}{o.category ? ' · ' + o.category : ''}</p>
+                <h2><a href={view === 'trash' ? undefined : o.edit ? link({ evento: o.id }) : o.url} target={o.edit ? undefined : '_blank'} rel="noreferrer">{o.title || '(senza titolo)'}</a>{o.badge ? <span className="ad-ev-tag">{o.badge}</span> : null}</h2>
+                <p>{o.when || 'Senza data'}{o.repeats && view === 'future' ? ` · ${o.left} ${o.left === 1 ? 'data rimasta' : 'date rimaste'}` : ''}{o.category ? ' · ' + o.category : ''}{o.site ? ' · Creato da ' + o.site : ''}</p>
               </div>
               {o.booking || o.booked ? <a href={link({ vista: 'prenotazioni', evento: o.id })}>{o.booked} {o.booked === 1 ? 'posto prenotato' : 'posti prenotati'}</a> : null}
               <div className="ad-ev-row-actions">
-                <a href={o.url} target="_blank" rel="noreferrer">Vedi</a>
-                <button type="button" className="ad-link" onClick={() => act(api(`events/${o.id}/duplicate`, {}), 'Copia creata: la trovi nelle bozze.')}>Duplica</button>
-                <button type="button" className="ad-link" onClick={() => confirm(`Sposto "${o.title}" nel cestino?`) && act(api('events/' + o.id, null, 'DELETE'), 'Evento nel cestino.')}>Cestina</button>
+                {view === 'trash' ? null : <a href={o.url} target="_blank" rel="noreferrer">Vedi</a>}
+                {view === 'trash' ? <button type="button" className="ad-link" onClick={() => act(api(`events/${o.id}/restore`, {}), 'Evento recuperato: lo trovi nelle bozze.')}>Recupera</button> : o.edit ? <><button type="button" className="ad-link" onClick={() => act(api(`events/${o.id}/duplicate`, {}), 'Copia creata: la trovi nelle bozze.')}>Duplica</button>
+                <button type="button" className="ad-link" onClick={() => confirm(C.net ? `Sposto "${o.title}" nel cestino? Sparisce da tutti i siti.` : `Sposto "${o.title}" nel cestino?`) && act(api('events/' + o.id, null, 'DELETE'), 'Evento nel cestino.')}>Cestina</button></> : null}
               </div>
             </article>
           ))}
@@ -69,7 +69,8 @@ function List() {
           {data.pages > 1 ? <p className="ad-ev-pages"><button type="button" className="ad-btn" disabled={page < 2} onClick={() => setPage(page - 1)}>Precedenti</button> Pagina {page} di {data.pages} <button type="button" className="ad-btn" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Successivi</button></p> : null}
         </div>
       )}
-      <p><a href="edit.php?post_type=ad_event&post_status=trash">Cestino</a></p>
+      {view === 'trash' && C.trash ? <p><a href={C.trash}>Elimina gli eventi per sempre</a></p> : null}
+      {C.net && C.net.site !== C.net.main ? <p>Qui vedi gli eventi di questo sito e quelli arrivati dagli altri, che si modificano dal sito che li ha creati.</p> : null}
     </div>
   );
 }
@@ -214,11 +215,11 @@ function Categories({ cats, setCats, value, onChange, onError }) {
       <div className="ad-ev-field"><span className="ad-ev-label">Categoria</span>
         <div className="ad-seg is-cats" role="group" aria-label="Categoria">
           {cats.map((c) => <button type="button" key={c.id} aria-pressed={c.id === value[0]} onClick={() => onChange(c.id === value[0] ? [] : [c.id])}><span className="ad-ev-dot" style={{ background: c.color }} />{c.name}</button>)}
-          {adding ? null : <button type="button" onClick={() => setAdding(true)}>Nuova categoria</button>}
+          {adding || !C.cats ? null : <button type="button" onClick={() => setAdding(true)}>Nuova categoria</button>}
         </div>
         {adding ? <div className="ad-ev-inline"><input type="text" aria-label="Nome della nuova categoria" autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} /><button type="button" className="ad-btn" onClick={add}>Aggiungi</button><button type="button" className="ad-link" onClick={() => setAdding(false)}>Annulla</button></div> : null}
       </div>
-      {current ? (
+      {current && C.cats ? (
         <div className="ad-ev-field"><span className="ad-ev-label">Colore della categoria {current.name}</span>
           <div className="ad-ev-swatches">
             {PALETTE.map(([hex, label]) => <button type="button" key={hex} aria-label={label} aria-pressed={hex === current.color} style={{ background: hex }} onClick={() => color(hex)} />)}
@@ -229,6 +230,22 @@ function Categories({ cats, setCats, value, onChange, onError }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** In quali siti della rete si vede l'evento. Tutti accesi vale anche per i siti che si aggiungeranno. */
+function ShowOn({ item, change }) {
+  const on = (id) => id === item.site || item.sites === 'all' || item.sites.includes(id);
+  const toggle = (id) => {
+    const next = C.net.sites.map(([x]) => x).filter((x) => (x === id ? !on(x) : on(x)));
+    change({ sites: next.length === C.net.sites.length ? 'all' : next });
+  };
+  return (
+    <Section title="Mostra su" text="I siti dove compare l'evento. Una modifica vale subito per tutti.">
+      <div className="ad-ev-sites" role="group" aria-label="Mostra su">
+        {C.net.sites.map(([id, name]) => <div className="ad-ev-switch" key={id}><input type="checkbox" role="switch" className="ad-switch" id={'ad-site-' + id} checked={on(id)} disabled={id === item.site} onChange={() => toggle(id)} /><label htmlFor={'ad-site-' + id}>{name}{id === item.site ? ' (il sito che lo ha creato)' : ''}</label></div>)}
+      </div>
+    </Section>
   );
 }
 
@@ -255,7 +272,7 @@ function Dates({ item, allDay, dirty, onSaved, onError }) {
               <Field id="ad-d-start" label="Inizio"><input id="ad-d-start" type={type} value={cut(draft.start)} onChange={(e) => setDraft({ ...draft, start: allDay ? e.target.value + 'T00:00' : e.target.value })} /></Field>
               <Field id="ad-d-end" label="Fine"><input id="ad-d-end" type={type} value={cut(draft.end)} onChange={(e) => setDraft({ ...draft, end: allDay ? e.target.value + 'T23:59' : e.target.value })} /></Field>
               <Field id="ad-d-status" label="Stato"><select id="ad-d-status" value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}><option value="">Come l'evento</option>{C.statuses.map(([v, t]) => <option key={v} value={v}>{t}</option>)}<option value="removed">Togli questa data</option></select></Field>
-              <Field id="ad-d-seats" label="Posti"><input id="ad-d-seats" type="number" min="0" placeholder="Come l'evento" value={draft.seats} onChange={(e) => setDraft({ ...draft, seats: e.target.value })} /></Field>
+              {C.net ? null : <Field id="ad-d-seats" label="Posti"><input id="ad-d-seats" type="number" min="0" placeholder="Come l'evento" value={draft.seats} onChange={(e) => setDraft({ ...draft, seats: e.target.value })} /></Field>}
               <p><button type="button" className="ad-btn ad-btn-primary" onClick={() => save(d, draft)}>Salva la data</button> <button type="button" className="ad-btn" onClick={() => setOpen(0)}>Chiudi</button> <button type="button" className="ad-link" onClick={() => save(d, { reset: true })}>Riporta come l'evento</button></p>
             </div>
           ) : null}
@@ -331,7 +348,8 @@ const ruleOf = (m) => ({ start: m.ad_event_start_date, freq: m.ad_event_freq, da
 const DEFAULTS = {
   ad_event_freq: 'none', ad_event_month_mode: 'date', ad_event_ends: 'count', ad_event_count: '12', ad_event_mode: 'person', ad_event_status: 'scheduled', ad_event_reminder: '24', ad_event_close: '0',
 };
-const EMPTY = { id: 0, title: '', content: '', status: 'draft', cats: [], cover: null, gallery: [], dates: [], meta: DEFAULTS, url: '', preview: '' };
+// Un evento nuovo si vede in tutti i siti della rete, con la categoria di questo.
+const EMPTY = { ...(C.net ? { site: C.net.site, sites: 'all' } : {}), id: 0, title: '', content: '', status: 'draft', cats: C.net && C.net.cat ? [C.net.cat] : [], cover: null, gallery: [], dates: [], meta: DEFAULTS, url: '', preview: '' };
 // I valori mancanti di un evento importato da altrove non devono rompere i menu.
 const withDefaults = (item) => ({ ...item, meta: { ...item.meta, ...Object.fromEntries(Object.entries(DEFAULTS).filter(([k]) => !item.meta[k])) } });
 
@@ -375,7 +393,7 @@ function EventEditor({ id }) {
     setMessage(null);
     try {
       const saved = withDefaults(await api('events' + (item.id ? '/' + item.id : ''), {
-        title: item.title, content: item.content, cats: item.cats, tags: item.tags || '', cover: item.cover, status: status || item.status, meta: { ...m, ad_event_gallery: item.gallery.map((g) => g.id).join(',') },
+        title: item.title, content: item.content, cats: item.cats, tags: item.tags || '', cover: item.cover, sites: item.sites, status: status || item.status, meta: { ...m, ad_event_gallery: item.gallery.map((g) => g.id).join(',') },
       }));
       setItem(saved);
       setDirty(false);
@@ -458,7 +476,7 @@ function EventEditor({ id }) {
 
             <Section title="Galleria" text="Le immagini compaiono nella pagina dell'evento e si richiamano in Bricks con il tag della galleria."><Gallery items={item.gallery} onChange={(gallery) => change({ gallery })} /></Section>
 
-            <Section title="Prenotazione" text="Posti disponibili e promemoria automatico via email.">
+            {C.net ? <ShowOn item={item} change={change} /> : <Section title="Prenotazione" text="Posti disponibili e promemoria automatico via email.">
               <Switch id="ad_event_booking" checked={!!m.ad_event_booking} onChange={(v) => set({ ad_event_booking: v })}>Consenti le prenotazioni</Switch>
               {m.ad_event_booking ? <>
                 <div className="ad-ev-two">
@@ -468,7 +486,7 @@ function EventEditor({ id }) {
                 </div>
                 <p>Quando i posti arrivano a zero, nelle card compare da solo il badge Esaurito.</p>
               </> : null}
-            </Section>
+            </Section>}
 
             {fields.length || C.manage ? <Section title="Campi in più" text="Informazioni che ti servono in tutti gli eventi. Ognuna ha il suo tag per Bricks."><CustomFields fields={fields} setFields={setFields} meta={m} set={set} onError={error} /></Section> : null}
           </div>
@@ -482,5 +500,5 @@ function EventEditor({ id }) {
 wp.domReady(() => {
   const root = document.getElementById('ad-events-app'), query = new URLSearchParams(location.search), event = query.get('evento');
   if (!root) return;
-  createRoot(root).render(query.get('vista') === 'events-manager' && C.em ? <EventsManager Tabs={Tabs} Message={Message} api={api} home={C.url} /> : query.get('vista') === 'prenotazioni' ? <Bookings event={parseInt(event, 10) || 0} /> : event ? <EventEditor id={parseInt(event, 10) || 0} /> : <List />);
+  createRoot(root).render(query.get('vista') === 'events-manager' && C.em ? <EventsManager Tabs={Tabs} Message={Message} api={api} home={C.url} /> : query.get('vista') === 'prenotazioni' && C.bookings ? <Bookings event={parseInt(event, 10) || 0} /> : event ? <EventEditor id={parseInt(event, 10) || 0} /> : <List />);
 });

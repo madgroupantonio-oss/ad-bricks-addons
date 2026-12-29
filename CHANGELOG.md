@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## 0.15.7
+
+- Nuovo modulo "Eventi di rete" per i multisiti: un evento pubblicato in un sito compare anche negli altri, senza copie. Si accende dal sito principale; "Mostra su" sceglie i siti per ogni evento. Ogni sito modifica i suoi eventi, il principale quelli di tutti. Con il modulo acceso le prenotazioni sono spente.
+- Nuovo ruolo "Gestore eventi": vede solo gli eventi e il suo profilo. Funziona anche su un sito singolo.
+- Il cestino degli eventi è nel pannello Eventi, con il pulsante "Recupera".
+
 ## 0.15.6
 - Traduzioni: gli articoli in evidenza seguono la lingua della pagina. Prima WordPress li aggiungeva in cima agli elenchi in tutte le lingue.
 - Traduzioni: con la cache dei query loop di Bricks accesa, una lingua non riceve più l'elenco salvato da un'altra.

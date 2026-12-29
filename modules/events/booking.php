@@ -73,6 +73,9 @@ function ad_event_is_bookable( $o ) {
 
 /** Risponde nella lingua dell'evento. */
 function ad_events_rest_book( $request ) {
+	if ( ad_net_on() ) {
+		return new WP_Error( 'ad_event_booking', __( 'Le prenotazioni sono chiuse.', 'ad-bricks-addons' ), array( 'status' => 403 ) );
+	}
 	$row = ad_events_get_date( absint( is_scalar( $request['date'] ) ? $request['date'] : 0 ) );
 	return ad_events_in_language( $row ? $row->event_id : 0, fn() => ad_events_book( $request ) );
 }
@@ -335,8 +338,16 @@ add_action(
 
 /* ---------- Promemoria e pulizia, ogni ora ---------- */
 
-add_action( 'ad_events_hourly', 'ad_events_send_reminders' );
-add_action( 'ad_events_hourly', 'ad_events_purge_bookings' );
+add_action(
+	'ad_events_hourly',
+	function () {
+		// Le prenotazioni dell'archivio di rete le segue solo il sito principale.
+		if ( ! ad_net_away() ) {
+			ad_events_send_reminders();
+			ad_events_purge_bookings();
+		}
+	}
+);
 
 function ad_events_send_reminders() {
 	global $wpdb;
@@ -391,6 +402,9 @@ function ad_events_purge_bookings() {
 add_filter(
 	'wp_privacy_personal_data_exporters',
 	function ( $list ) {
+		if ( ad_net_away() ) {
+			return $list;
+		}
 		$list['ad-events'] = array(
 			'exporter_friendly_name' => __( 'Prenotazioni degli eventi', 'ad-bricks-addons' ),
 			'callback'               => 'ad_events_privacy_export',
@@ -402,6 +416,9 @@ add_filter(
 add_filter(
 	'wp_privacy_personal_data_erasers',
 	function ( $list ) {
+		if ( ad_net_away() ) {
+			return $list;
+		}
 		$list['ad-events'] = array(
 			'eraser_friendly_name' => __( 'Prenotazioni degli eventi', 'ad-bricks-addons' ),
 			'callback'             => 'ad_events_privacy_erase',

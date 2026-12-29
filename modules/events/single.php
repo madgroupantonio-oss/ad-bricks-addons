@@ -191,7 +191,7 @@ add_action(
 			return;
 		}
 		$row = ad_events_get_date( $id );
-		if ( ! $row || AD_EVENTS_REMOVED === $row->status || 'publish' !== get_post_status( $row->event_id ) ) {
+		if ( ! $row || AD_EVENTS_REMOVED === $row->status || 'publish' !== get_post_status( $row->event_id ) || ( ad_net_on() && ! ad_net_shown( $row->event_id ) ) ) {
 			wp_die( esc_html__( 'Questo evento non c\'è più.', 'ad-bricks-addons' ), '', 404 );
 		}
 		nocache_headers();
@@ -252,6 +252,11 @@ function ad_event_ical( $o ) {
 /* ---------- Dati strutturali ---------- */
 
 function ad_event_schema( $o ) {
+	// Se l'evento è di un altro sito della rete, i dati indicano il suo indirizzo.
+	$home = ad_net_home_url( $o['event_id'] );
+	if ( $home ) {
+		$o['url'] = str_replace( get_permalink( $o['event_id'] ), $home, $o['url'] );
+	}
 	$iso    = function ( $mysql ) use ( $o ) {
 		return $o['has_time'] ? ( new DateTime( $mysql, wp_timezone() ) )->format( 'c' ) : substr( $mysql, 0, 10 );
 	};

@@ -13,7 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * modules/<nome>/fields.php con le impostazioni, e la descrizione qui sotto.
  */
 function ad_addons_modules() {
-	return array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'media', 'events', 'scene', 'translate', 'maintenance' );
+	// Gli eventi di rete si accendono dal sito principale di un multisito, per tutti.
+	return array_merge( array( 'scale', 'gsap', 'text', 'lenis', 'seo', 'media', 'events' ), is_multisite() && is_main_site() ? array( 'network' ) : array(), array( 'scene', 'translate', 'maintenance' ) );
 }
 
 /**
@@ -55,6 +56,11 @@ function ad_addons_module_info() {
 			'label' => __( 'Eventi', 'ad-bricks-addons' ),
 			'desc'  => __( 'Eventi singoli e ricorrenti, prenotazioni con email, mappa e sei layout. Funziona con ogni tema; in Bricks aggiunge elementi, query e tag dinamici.', 'ad-bricks-addons' ),
 		),
+		'network'     => array(
+			'label' => __( 'Eventi di rete', 'ad-bricks-addons' ),
+			'desc'  => __( 'Un evento pubblicato in un sito della rete compare anche negli altri. Vale per tutti i siti con il modulo Eventi acceso e toglie le prenotazioni.', 'ad-bricks-addons' ),
+			'why'   => __( 'Accendi prima il modulo Eventi in questo sito.', 'ad-bricks-addons' ),
+		),
 		'scene'       => array(
 			'label' => __( 'Scene a livelli', 'ad-bricks-addons' ),
 			'desc'  => __( 'Composizioni animate con immagini, testi, SVG e forme su una linea del tempo. Le crei nel menu Scene con ogni tema; in Bricks c\'è anche l\'elemento "SupermegaYeah Scena".', 'ad-bricks-addons' ),
@@ -82,6 +88,9 @@ function ad_addons_module_active( $module ) {
  * senza tutti e due i temi restano spenti, e il valore salvato non si tocca.
  */
 function ad_addons_module_available( $module ) {
+	if ( 'network' === $module ) {
+		return ad_addons_module_active( 'events' );
+	}
 	if ( ! in_array( $module, array( 'gsap', 'text' ), true ) ) {
 		return true;
 	}

@@ -104,3 +104,4 @@ a.ad-btn-primary:is(:hover,:focus){color:#fff}
 .ad-em-work{display:flex;align-items:center;gap:14px;margin:14px 0}
 .ad-em-work progress{flex:1;max-width:420px;accent-color:var(--ink)}
 .ad-actions strong+.ad-link{margin-left:14px}
+.ad-events-admin .ad-ev-sites{display:grid;gap:12px}

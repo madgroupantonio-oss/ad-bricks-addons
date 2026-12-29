@@ -21,6 +21,49 @@ Salva l'evento, poi vai in **Date una per una** e premi **Modifica** accanto all
 
 Se annulli o sposti una data, il plugin non avvisa chi ha prenotato: scrivi tu ai partecipanti.
 
+### Chi può gestire gli eventi
+
+Per far lavorare qualcuno solo sugli eventi, vai in **Utenti**, apri la persona e scegli il ruolo **Gestore eventi**. Dopo l'accesso arriva direttamente agli eventi e nel menu trova solo **Eventi** e il suo profilo.
+
+- Può creare, pubblicare, modificare e cestinare gli eventi del sito, e caricare immagini.
+- Non vede pagine, articoli, impostazioni, prenotazioni e il pannello del toolkit.
+- Usa le categorie che ci sono, senza crearne o cambiarle.
+
+Amministratori ed editor lavorano sugli eventi come prima.
+
+### Recuperare un evento cestinato
+
+In **Eventi** premi **Cestino**, poi **Recupera**. L'evento torna tra le bozze: ricontrollalo e pubblicalo.
+
+### Eventi di rete
+
+Serve a chi ha più siti nello stesso multisito di WordPress. Un evento pubblicato in un sito compare subito anche negli altri.
+
+Per accenderlo:
+
+1. In ogni sito che deve mostrare gli eventi accendi il modulo **Eventi**.
+2. Nel sito principale accendi **Eventi di rete**, in **SupermegaYeah toolkit > Pannello**.
+3. Nel sito principale apri le impostazioni di **Eventi**: trovi i siti che partecipano e quelli con un fuso orario diverso. Gli orari sono giusti solo se il fuso è uguale dappertutto.
+
+Come funziona:
+
+- **Mostra su**, nella schermata dell'evento, sceglie i siti dove compare. All'inizio sono tutti accesi. Il sito che lo ha creato non si può togliere.
+- Ogni sito modifica solo gli eventi creati lì. Dal sito principale si modificano tutti.
+- Una modifica, un annullamento o il cestino valgono subito in tutti i siti.
+- La pagina dell'evento si apre in ogni sito, con il suo aspetto. Per i motori di ricerca vale l'indirizzo del sito che lo ha creato, così le altre non sono doppioni.
+- Le immagini caricate dagli eventi vanno nella libreria del sito principale. Categorie e campi in più si gestiscono da lì.
+- Una categoria con lo stesso nome del sito viene proposta da sola negli eventi nuovi. Se non c'è, viene proposta l'ultima usata.
+- Le prenotazioni sono spente in tutti i siti che partecipano.
+
+Limiti:
+
+- Gli eventi di rete hanno una lingua sola.
+- La ricerca generale di un sito secondario non trova gli eventi. La ricerca dentro gli elenchi di eventi sì.
+- Gli eventi già presenti nel sito principale restano solo lì, finché non scegli gli altri siti in **Mostra su**.
+- Gli eventi creati prima negli altri siti non si vedono finché il modulo è acceso.
+
+Se spegni **Eventi di rete** non si cancella nulla: gli eventi restano nel sito principale e gli altri siti tornano a mostrare i loro.
+
 ### Mostrare gli eventi
 
 In Bricks:
