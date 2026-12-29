@@ -3,6 +3,7 @@
 ## 0.15.6
 - Traduzioni: gli articoli in evidenza seguono la lingua della pagina. Prima WordPress li aggiungeva in cima agli elenchi in tutte le lingue.
 - Traduzioni: con la cache dei query loop di Bricks accesa, una lingua non riceve più l'elenco salvato da un'altra.
+- Traduzioni: anche nell'anteprima dell'editor di Bricks e nelle query che passano un elenco di articoli già trovati compare solo la lingua della pagina.
 - Traduzioni: controllo "Lingua" nei query loop di Bricks, con lingua della pagina, tutte le lingue o una lingua precisa.
 - Traduzioni: un articolo scelto a mano in un query loop non compare nelle lingue in cui non è tradotto. Per mostrarlo scegli "Tutte le lingue".
 - Traduzioni: filtri e paginazione di Bricks tengono la lingua anche se il sito nasconde l'indirizzo della pagina di partenza.
