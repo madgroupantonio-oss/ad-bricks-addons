@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.15.6
+- Traduzioni: gli articoli in evidenza seguono la lingua della pagina. Prima WordPress li aggiungeva in cima agli elenchi in tutte le lingue.
+- Traduzioni: con la cache dei query loop di Bricks accesa, una lingua non riceve più l'elenco salvato da un'altra.
+- Traduzioni: controllo "Lingua" nei query loop di Bricks, con lingua della pagina, tutte le lingue o una lingua precisa.
+- Traduzioni: un articolo scelto a mano in un query loop non compare nelle lingue in cui non è tradotto. Per mostrarlo scegli "Tutte le lingue".
+- Traduzioni: filtri e paginazione di Bricks tengono la lingua anche se il sito nasconde l'indirizzo della pagina di partenza.
+
 ## 0.15.5
 - Modulo nuovo "Immagini WebP e video WebM", spento all'inizio. Crea copie più leggere di JPG, PNG e video, da solo a ogni caricamento o con un pulsante per tutta la libreria. Gli originali restano e pagine, gallerie e sfondi di Bricks non si toccano.
 - I video li converte il browser di chi li carica (Chrome o Edge), senza servizi esterni. L'originale resta come riserva per i browser vecchi.

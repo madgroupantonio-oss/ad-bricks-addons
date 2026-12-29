@@ -98,6 +98,22 @@ Finché la versione tradotta non è pubblicata, in quella lingua si vede l'origi
 
 Le condizioni si copiano dall'originale e non vanno rifatte. Se un modello vale solo per alcune pagine o categorie, la sua traduzione vale per le stesse pagine e categorie nell'altra lingua. Un modello senza lingua si vede in tutte.
 
+### Elenchi di articoli in Bricks
+
+Ogni query loop mostra da solo i contenuti nella lingua della pagina: elenchi, articoli in evidenza, correlati, filtri e pagine successive. I contenuti senza lingua si vedono in tutte.
+
+Per cambiare, seleziona l'elemento con il query loop e cerca **Lingua**, subito sotto la query:
+
+| Scelta | Cosa mostra |
+| --- | --- |
+| Lingua della pagina | Solo i contenuti nella lingua che si sta visitando. È la scelta predefinita |
+| Tutte le lingue | Tutti i contenuti insieme |
+| Una lingua precisa | Sempre quella, in ogni pagina |
+
+Se nella query scegli a mano un articolo o una categoria, nelle altre lingue compare la traduzione. Un articolo scelto a mano senza traduzione online non compare: per mostrarlo comunque usa **Tutte le lingue**.
+
+Con il Query editor in PHP puoi scrivere `'lang' => 'en'` tra gli argomenti, oppure `'lang' => 'all'` per tutte. Vale più del controllo.
+
 ### Selettore della lingua
 
 | Dove | Come |
