@@ -1,5 +1,8 @@
 # Registro delle modifiche
 
+## 0.15.4
+- Esporta e importa: la schermata di controllo dice che non è ancora cambiato nulla, mostra "Adesso" e "Dopo" con parole al posto dei codici, e un avviso nelle altre schede ricorda il file non ancora applicato.
+
 ## 0.15.3
 - Scala progressiva: "Titoli sulle stesse righe" conta bene le righe dei titoli che contengono altri blocchi, e adatta allo stesso modo le slide copiate dai caroselli.
 - Scala progressiva: i titoli si riadattano se un carosello parte in ritardo.

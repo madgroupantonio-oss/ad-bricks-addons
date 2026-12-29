@@ -198,6 +198,7 @@ function ad_addons_render_page() {
 	if ( 'strumenti' === $tab ) {
 		ad_addons_render_tools();
 	} else {
+		ad_addons_render_import_pending();
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'ad_addons' );
 		if ( '' === $tab ) {

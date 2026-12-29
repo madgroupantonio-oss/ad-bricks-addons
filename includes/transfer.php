@@ -97,12 +97,14 @@ add_action(
 		ad_addons_check_admin( 'ad_addons_import_confirm' );
 		$pending = get_transient( ad_addons_import_key() );
 		delete_transient( ad_addons_import_key() );
-		$done = false;
+		$done = 'annullato';
 		if ( isset( $_POST['ad_apply'] ) && ! empty( $pending['options'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verificato sopra.
 			update_option( 'ad_addons_options', array_merge( (array) get_option( 'ad_addons_options', array() ), $pending['options'] ) );
-			$done = true;
+			$done = 'fatto';
+		} elseif ( isset( $_POST['ad_apply'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- verificato sopra.
+			$done = 'scaduto';
 		}
-		wp_safe_redirect( add_query_arg( $done ? array( 'ad-imported' => 1 ) : array(), ad_addons_page_url( 'strumenti' ) ) );
+		wp_safe_redirect( add_query_arg( 'ad-import', $done, ad_addons_page_url( 'strumenti' ) ) );
 		exit;
 	}
 );
@@ -116,8 +118,14 @@ function ad_addons_form_open( $action, $extra = '' ) {
 function ad_addons_render_tools() {
 	$pending = get_transient( ad_addons_import_key() );
 
-	if ( isset( $_GET['ad-imported'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-		echo '<div class="notice notice-success"><p>' . esc_html__( 'Impostazioni importate.', 'ad-bricks-addons' ) . '</p></div>';
+	$notes = array(
+		'fatto'     => array( 'success', __( 'Impostazioni importate.', 'ad-bricks-addons' ) ),
+		'annullato' => array( 'info', __( 'Importazione annullata: le impostazioni sono rimaste come prima.', 'ad-bricks-addons' ) ),
+		'scaduto'   => array( 'error', __( 'È passato troppo tempo e non è cambiato nulla. Scegli di nuovo il file.', 'ad-bricks-addons' ) ),
+	);
+	$note  = isset( $_GET['ad-import'] ) ? sanitize_key( $_GET['ad-import'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+	if ( isset( $notes[ $note ] ) && ! $pending ) {
+		echo '<div class="notice notice-' . esc_attr( $notes[ $note ][0] ) . '"><p>' . esc_html( $notes[ $note ][1] ) . '</p></div>';
 	}
 	if ( ! empty( $pending['error'] ) ) {
 		delete_transient( ad_addons_import_key() );
@@ -139,21 +147,35 @@ function ad_addons_render_tools() {
 	echo '<button type="submit" class="ad-btn">' . esc_html__( 'Controlla il file', 'ad-bricks-addons' ) . '</button></form></section>';
 }
 
+/** Nelle altre schede ricorda che c'è un file controllato ma non applicato. */
+function ad_addons_render_import_pending() {
+	$pending = get_transient( ad_addons_import_key() );
+	if ( ! empty( $pending['options'] ) ) {
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Hai controllato un file di impostazioni ma non l\'hai ancora applicato: qui vedi i valori di prima.', 'ad-bricks-addons' ) . ' <a href="' . esc_url( ad_addons_page_url( 'strumenti' ) ) . '">' . esc_html__( 'Applica o annulla', 'ad-bricks-addons' ) . '</a></p></div>';
+	}
+}
+
 function ad_addons_render_import_preview( $options ) {
 	$labels = array();
 	foreach ( ad_addons_module_info() as $module => $info ) {
 		$labels[ $module . '_enabled' ] = $info['label'];
 	}
 	$defaults = array();
+	$fields   = array();
 	foreach ( ad_addons_fields( true ) as $field ) {
 		$labels[ $field['key'] ]   = $field['label'];
 		$defaults[ $field['key'] ] = $field['default'];
+		$fields[ $field['key'] ]   = $field;
 	}
 	$current = (array) get_option( 'ad_addons_options', array() ) + $defaults;
-	$show    = function ( $key, $value ) {
+	$show    = function ( $key, $value ) use ( $fields ) {
 		if ( '_enabled' === substr( $key, -8 ) ) {
 			return $value ? __( 'Acceso', 'ad-bricks-addons' ) : __( 'Spento', 'ad-bricks-addons' );
 		}
+		if ( 'checkbox' === ( $fields[ $key ]['type'] ?? '' ) ) {
+			return $value ? __( 'Sì', 'ad-bricks-addons' ) : __( 'No', 'ad-bricks-addons' );
+		}
+		$value = $fields[ $key ]['options'][ $value ] ?? $value;
 		return '' === (string) $value ? '–' : (string) $value;
 	};
 
@@ -166,7 +188,8 @@ function ad_addons_render_import_preview( $options ) {
 		}
 	}
 	if ( $rows ) {
-		echo '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' . esc_html__( 'Impostazione', 'ad-bricks-addons' ) . '</th><th>' . esc_html__( 'Adesso', 'ad-bricks-addons' ) . '</th><th>' . esc_html__( 'Dal file', 'ad-bricks-addons' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- pulito sopra.
+		echo '<p><strong>' . esc_html__( 'Non è ancora cambiato nulla.', 'ad-bricks-addons' ) . '</strong> ' . esc_html__( 'Per usare i valori della colonna "Dopo" premi "Applica le modifiche".', 'ad-bricks-addons' ) . '</p>';
+		echo '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>' . esc_html__( 'Impostazione', 'ad-bricks-addons' ) . '</th><th>' . esc_html__( 'Adesso', 'ad-bricks-addons' ) . '</th><th>' . esc_html__( 'Dopo', 'ad-bricks-addons' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- pulito sopra.
 	} else {
 		echo '<p>' . esc_html__( 'Il file è identico alle impostazioni attuali.', 'ad-bricks-addons' ) . '</p>';
 	}
@@ -174,5 +197,5 @@ function ad_addons_render_import_preview( $options ) {
 	if ( $rows ) {
 		echo '<button type="submit" name="ad_apply" value="1" class="ad-btn ad-btn-primary">' . esc_html__( 'Applica le modifiche', 'ad-bricks-addons' ) . '</button> ';
 	}
-	echo '<button type="submit" class="ad-btn">' . esc_html__( 'Annulla', 'ad-bricks-addons' ) . '</button></form></section>';
+	echo '<button type="submit" class="ad-btn">' . ( $rows ? esc_html__( 'Annulla', 'ad-bricks-addons' ) : esc_html__( 'Chiudi', 'ad-bricks-addons' ) ) . '</button></form></section>';
 }
