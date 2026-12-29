@@ -20,6 +20,7 @@ In **SupermegaYeah toolkit > Pannello** ogni modulo ha un interruttore. All'iniz
 | --- | --- | --- |
 | SEO, Traduzioni, Eventi, Scene a livelli | Sì | Sì |
 | Scala progressiva, Smooth scroll, Modalità manutenzione | Sì | Sì |
+| Immagini WebP e video WebM | Sì | Sì |
 | Animazioni GSAP, Testi animati | Sì | No: l'interruttore resta bloccato |
 
 ### Se una pagina si rompe
@@ -33,6 +34,7 @@ Aggiungi uno di questi codici in fondo all'indirizzo per vederla senza quel modu
 | Testi animati | `?ad-text=off` |
 | Smooth scroll | `?ad-lenis=off` |
 | Scene a livelli | `?ad-scene=off` |
+| Immagini WebP e video WebM | `?ad-media=off` |
 
 ### Aggiornare
 
