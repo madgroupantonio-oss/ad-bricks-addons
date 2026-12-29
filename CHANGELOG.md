@@ -1,5 +1,9 @@
 # Registro delle modifiche
 
+## 0.15.3
+- Scala progressiva: "Titoli sulle stesse righe" conta bene le righe dei titoli che contengono altri blocchi, e adatta allo stesso modo le slide copiate dai caroselli.
+- Scala progressiva: i titoli si riadattano se un carosello parte in ritardo.
+
 ## 0.15.2
 - Eventi: con Bricks le immagini compaiono anche dopo aver cambiato mese o pagina, filtrato o caricato altri eventi.
 

@@ -140,11 +140,26 @@
 
   /* 6. Titoli sulle stesse righe del progetto. Per ogni titolo si contano le righe con la misura
      ridotta (il progetto) e con quella ingrandita: se sono di piu, si cerca la misura giusta. */
-  var fitted = [];
+  var MARK = 'data-ad-fit', fitTimer = null;
+  // Un carosello o una scheda che si apre dopo cambia lo spazio del titolo: conta solo la larghezza
+  var wide = window.WeakMap && new WeakMap(), room = wide && window.ResizeObserver && new ResizeObserver(function (list) {
+    var moved = false;
+    list.forEach(function (e) {
+      var old = wide.get(e.target), now = e.contentRect.width;
+      if (old !== undefined && Math.abs(old - now) > 1) moved = true;
+      wide.set(e.target, now);
+    });
+    if (moved && Z < 1) refit(150);
+  });
   function lines(el) {
-    var range = document.createRange(), n = 0, bottom = -Infinity;
-    range.selectNodeContents(el);
-    Array.prototype.filter.call(range.getClientRects(), function (r) { return r.width > 0 && r.height > 0; })
+    // Solo i testi: un blocco dentro il titolo darebbe anche il suo riquadro, che copre più righe
+    var range = document.createRange(), n = 0, bottom = -Infinity, rects = [], node;
+    var texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while ((node = texts.nextNode())) {
+      range.selectNodeContents(node);
+      rects.push.apply(rects, range.getClientRects());
+    }
+    rects.filter(function (r) { return r.width > 0 && r.height > 0; })
       .sort(function (a, b) { return a.top - b.top; })
       .forEach(function (r) {
         if (r.top + r.height / 2 >= bottom) { n++; bottom = r.bottom; }
@@ -153,8 +168,12 @@
   }
   function fit() {
     if (!FIT) return;
-    fitted.forEach(function (el) { el.style.removeProperty('zoom'); });
-    fitted = [];
+    // Il segno sta sull'elemento: i caroselli copiano le slide con la misura già scritta
+    document.querySelectorAll('[' + MARK + ']').forEach(function (el) {
+      el.style.removeProperty('zoom');
+      el.removeAttribute(MARK);
+    });
+    if (room) room.disconnect();
     var f = fontFactor(), list = [];
     if (Z >= 1) return;
     document.querySelectorAll(FIT).forEach(function (el) {
@@ -162,7 +181,9 @@
       if (el.style.zoom || (up && up.closest(FIT))) return;
       var inside = KEEP && up && up.closest(KEEP), self = KEEP && !inside && el.matches(KEEP);
       var hi = self ? 1 / Z : 1, lo = (inside ? Z : 1) / f;
-      if (hi - lo > 0.001) list.push({ el: el, lo: lo, hi: hi });
+      if (hi - lo <= 0.001) return;
+      list.push({ el: el, lo: lo, hi: hi });
+      if (room && up) room.observe(up);
     });
     // Prima si scrive su tutti, poi si legge: il browser ricalcola la pagina una volta per passo
     function measure(key, out) {
@@ -181,7 +202,16 @@
       measure('mid', 'now');
       list.forEach(function (t) { if (t.now > t.want) t.hi = t.mid; else t.lo = t.mid; });
     }
-    list.forEach(function (t) { t.el.style.zoom = round(t.lo); fitted.push(t.el); });
+    list.forEach(function (t) { t.el.style.zoom = round(t.lo); t.el.setAttribute(MARK, ''); });
+  }
+
+  function refit(wait) {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () {
+      var high = de.scrollHeight;
+      fit();
+      try { if (high !== de.scrollHeight && window.ScrollTrigger && window.ScrollTrigger.refresh) window.ScrollTrigger.refresh(); } catch (e) {}
+    }, wait);
   }
 
   /* 7. Aggiornamento di animazioni e caroselli dopo ogni cambio di scala */
@@ -189,6 +219,8 @@
     try { if (window.ScrollTrigger && window.ScrollTrigger.refresh) window.ScrollTrigger.refresh(); } catch (e) {}
     window.dispatchEvent(new Event('resize'));
     window.dispatchEvent(new CustomEvent('ad:scale', { detail: { zoom: Z } }));
+    // I caroselli si rifanno su questo evento: lo spazio dei titoli può cambiare
+    if (FIT && Z < 1) refit(200);
   }
 
   function schedule() {
@@ -205,17 +237,13 @@
   }
 
   apply(calc(), true);
-  var width = window.innerWidth, fitTimer = null;
+  var width = window.innerWidth;
   function update() {
     apply(calc());
     // A scala invariata cambia comunque lo spazio dei titoli
     if (!FIT || !ready || Z >= 1 || width === window.innerWidth) return;
     width = window.innerWidth;
-    clearTimeout(fitTimer);
-    fitTimer = setTimeout(function () {
-      fit();
-      try { if (window.ScrollTrigger && window.ScrollTrigger.refresh) window.ScrollTrigger.refresh(); } catch (e) {}
-    }, 150);
+    refit(150);
   }
   window.addEventListener('resize', update);
   if (C.screen) {
