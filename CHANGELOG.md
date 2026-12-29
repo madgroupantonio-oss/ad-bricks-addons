@@ -4,6 +4,9 @@
 - Modulo nuovo "Immagini WebP e video WebM", spento all'inizio. Crea copie più leggere di JPG, PNG e video, da solo a ogni caricamento o con un pulsante per tutta la libreria. Gli originali restano e pagine, gallerie e sfondi di Bricks non si toccano.
 - I video li converte il browser di chi li carica (Chrome o Edge), senza servizi esterni. L'originale resta come riserva per i browser vecchi.
 
+## 0.15.4
+- Esporta e importa: la schermata di controllo dice che non è ancora cambiato nulla, mostra "Adesso" e "Dopo" con parole al posto dei codici, e un avviso nelle altre schede ricorda il file non ancora applicato.
+
 ## 0.15.3
 - Scala progressiva: "Titoli sulle stesse righe" conta bene le righe dei titoli che contengono altri blocchi, e adatta allo stesso modo le slide copiate dai caroselli.
 - Scala progressiva: i titoli si riadattano se un carosello parte in ritardo.
