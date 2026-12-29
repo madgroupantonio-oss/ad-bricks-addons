@@ -1,6 +1,6 @@
 # Registro delle modifiche
 
-## 0.16.0
+## 0.15.5
 - Modulo nuovo "Immagini WebP e video WebM", spento all'inizio. Crea copie più leggere di JPG, PNG e video, da solo a ogni caricamento o con un pulsante per tutta la libreria. Gli originali restano e pagine, gallerie e sfondi di Bricks non si toccano.
 - I video li converte il browser di chi li carica (Chrome o Edge), senza servizi esterni. L'originale resta come riserva per i browser vecchi.
 
