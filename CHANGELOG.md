@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.15.9
+
+- Eventi di rete: nuova opzione "Gli eventi condivisi si aprono", nella scheda "Eventi di rete" del sito principale. Con "sul sito che li ha creati" elenchi, calendario, tag di Bricks, file del calendario e pulsante "Vedi" portano a quel sito, e le pagine degli altri ci rimandano con un 301 che conserva la data. Con "sul sito in cui ti trovi" tutto resta come prima.
+- Eventi di rete con Yoast: la sitemap degli eventi contiene solo quelli creati nel sito. Prima quella del sito principale li elencava tutti, anche quelli che lì danno 404, e quella degli altri siti era vuota.
+- Eventi di rete con Yoast: canonical, og:url e dati strutturati indicano la pagina del sito che ha creato l'evento.
+- I siti che partecipano si vedono nella nuova scheda "Eventi di rete", non più in quella di "Eventi".
+
 ## 0.15.8
 
 - Eventi: "Categoria automatica" nella Query eventi e nell'elemento Eventi. L'elenco prende la categoria della pagina aperta, oppure quella con lo stesso nome dell'ultimo contenuto pubblicato. Se la categoria non c'è, l'elenco resta vuoto. Gli elenchi già fatti non cambiano.
