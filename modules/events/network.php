@@ -642,7 +642,7 @@ function ad_net_forget( $event_id ) {
 	}
 	if ( ! $done ) {
 		$done = true;
-		add_action( 'shutdown', 'ad_net_purge' );
+		ad_net_purge_later();
 	}
 }
 
@@ -674,7 +674,7 @@ function ad_net_render_status() {
 	global $wpdb;
 	$active = ad_net_sites();
 	$zone   = wp_timezone_string();
-	echo '<section class="ad-card"><h2>' . esc_html__( 'Eventi di rete', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'Partecipano i siti con il modulo Eventi acceso. Gli eventi stanno tutti in questo sito: ognuno modifica quelli che crea, da qui si modificano tutti.', 'ad-bricks-addons' ) . '</p><ul>';
+	echo '<section class="ad-card"><h2>' . esc_html__( 'Siti che partecipano', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'Partecipano i siti con il modulo Eventi acceso. Gli eventi stanno tutti in questo sito: ognuno modifica quelli che crea, da qui si modificano tutti.', 'ad-bricks-addons' ) . '</p><ul>';
 	foreach ( get_sites( array( 'number' => 0 ) ) as $site ) {
 		$id    = (int) $site->blog_id;
 		$notes = array( isset( $active[ $id ] ) ? __( 'partecipa', 'ad-bricks-addons' ) : __( 'non partecipa: accendi il modulo Eventi in quel sito', 'ad-bricks-addons' ) );
