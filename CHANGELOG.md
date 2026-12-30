@@ -1,5 +1,12 @@
 # Registro delle modifiche
 
+## 0.15.8
+
+- Eventi: "Categoria automatica" nella Query eventi e nell'elemento Eventi. L'elenco prende la categoria della pagina aperta, oppure quella con lo stesso nome dell'ultimo contenuto pubblicato. Se la categoria non c'è, l'elenco resta vuoto. Gli elenchi già fatti non cambiano.
+- Eventi: quando pubblichi o cambi un contenuto usato da "Quella dell'ultimo contenuto", o una categoria di eventi, il plugin svuota la cache di pagina di SiteGround, WP Rocket, LiteSpeed, W3 Total Cache e WP Super Cache.
+- Eventi: "Escludi l'evento della pagina" vale anche quando Bricks ricarica il ciclo in sottofondo, per esempio con la paginazione.
+- Eventi: con la cache dei query loop di Bricks accesa, pagine e lingue diverse non ricevono lo stesso elenco salvato.
+
 ## 0.15.7
 
 - Nuovo modulo "Eventi di rete" per i multisiti: un evento pubblicato in un sito compare anche negli altri, senza copie. Si accende dal sito principale; "Mostra su" sceglie i siti per ogni evento. Ogni sito modifica i suoi eventi, il principale quelli di tutti. Con il modulo acceso le prenotazioni sono spente.

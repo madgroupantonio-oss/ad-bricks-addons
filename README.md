@@ -11,7 +11,7 @@ Il nome tecnico resta `ad-bricks-addons` (cartella, repository, impostazioni sal
 - `lenis`: smooth scroll.
 - `seo`: meta, dati strutturali, sitemap, analisi dei testi e modifica in massa.
 - `media`: copie WebP di JPG e PNG (GD o Imagick) e WebM dei video (WebCodecs, nel browser), messe nelle pagine senza toccare gli originali.
-- `events`: eventi, ricorrenze, prenotazioni, mappa e layout.
+- `events`: eventi, ricorrenze, prenotazioni, mappa, layout ed elenchi con la categoria automatica.
 - `scene`: composizioni a livelli animate, con editor proprio ed elementi per Bricks.
 - `translate`: sito in più lingue (indirizzi, menu, selettore, hreflang) e traduzioni con Google, DeepL o AI. Dati compatibili con Polylang.
 - `maintenance`: modalità manutenzione.

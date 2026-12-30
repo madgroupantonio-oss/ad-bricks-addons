@@ -72,6 +72,25 @@ In Bricks:
 - **SupermegaYeah Scheda evento** mostra le parti di un singolo evento, da usare nel modello della pagina evento.
 - **Query eventi**, tra i tipi di query, serve per costruire schede tue con i tag dinamici del gruppo "SupermegaYeah Eventi".
 
+#### Categoria automatica
+
+Serve quando ogni edizione di un evento ha il suo contenuto e la sua categoria: così non devi cambiare la categoria a mano ogni anno. La trovi in Bricks tra le opzioni di **Query eventi** e in **SupermegaYeah Eventi > Eventi da mostrare**.
+
+| Scelta | Quali eventi mostra |
+| --- | --- |
+| No, scelgo io | Quelli delle categorie scelte a mano |
+| La stessa della pagina | In un evento, quelli delle sue categorie. Nell'archivio di una categoria, quelli della categoria. In ogni altra pagina, quelli della categoria con lo stesso nome del titolo |
+| Quella dell'ultimo contenuto | Quelli della categoria con lo stesso nome del contenuto pubblicato per ultimo |
+
+Con **Quella dell'ultimo contenuto** scegli anche:
+
+- **Tipo di contenuto**: dove cercare, per esempio gli articoli o le edizioni. Bozze, programmati, privati e protetti da password non contano.
+- **Il più recente secondo**: la data di pubblicazione, oppure lo slug. Con lo slug `2026` viene dopo `2025`, ma uno slug che comincia con una lettera viene dopo tutti i numeri.
+
+Il nome della categoria deve essere uguale al titolo per intero. Maiuscole e spazi in più non contano. Le sottocategorie sono comprese. Se la categoria non esiste, l'elenco resta vuoto: in Bricks puoi nascondere la sezione con `{query_results_count}`.
+
+Quando pubblichi un nuovo contenuto il plugin svuota la cache di pagina di SiteGround, WP Rocket, LiteSpeed, W3 Total Cache e WP Super Cache. Se usi una CDN o un'altra cache dell'hosting, svuotala tu.
+
 Con altri temi incolla un codice nella pagina:
 
 - `[ad_events layout="grid"]` mostra gli eventi in programma.

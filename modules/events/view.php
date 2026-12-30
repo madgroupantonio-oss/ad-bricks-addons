@@ -59,6 +59,8 @@ function ad_events_view_defaults() {
 		'scope'    => 'future',
 		'month'    => '',
 		'cats'     => array(),
+		// Vero = nessun evento: la categoria automatica non ha trovato nulla.
+		'none'     => false,
 		'status'   => array(),
 		'featured' => false,
 		'unique'   => false,
@@ -157,6 +159,7 @@ function ad_events_render_view( $settings ) {
 	$args     = array(
 		'scope'    => $state['when'] ? $state['when'] : $s['scope'],
 		'cats'     => $state['cat'] ? array( $state['cat'] ) : (array) $s['cats'],
+		'none'     => ! empty( $s['none'] ) && 'false' !== $s['none'],
 		'status'   => (array) $s['status'],
 		'featured' => ! empty( $s['featured'] ) && 'false' !== $s['featured'],
 		'unique'   => ! empty( $s['unique'] ) && 'false' !== $s['unique'],
@@ -282,6 +285,9 @@ function ad_events_icon( $name ) {
 
 /** Categorie da proporre nei filtri. */
 function ad_events_filter_terms( $s ) {
+	if ( ! empty( $s['none'] ) && 'false' !== $s['none'] ) {
+		return array();
+	}
 	$terms = get_terms(
 		array(
 			'taxonomy'   => 'ad_event_cat',
