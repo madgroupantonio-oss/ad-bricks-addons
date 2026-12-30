@@ -53,7 +53,7 @@
       scene.onEnd = () => setTimeout(end, 1500);
       scene.play(0);
     } catch (err) {
-      button.textContent = 'Apri la pagina per vederla';
+      button.textContent = window.AD_SCENE_OPEN;
       setTimeout(() => { button.textContent = text; button.disabled = false; }, 3000);
     }
   }, true);

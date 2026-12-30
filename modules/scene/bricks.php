@@ -134,7 +134,7 @@ add_action(
 			$url = AD_ADDONS_URL . 'modules/scene/';
 			wp_enqueue_style( 'ad-scene', $url . 'scene.css', array(), AD_ADDONS_VERSION );
 			wp_enqueue_script( 'ad-scene-builder', $url . 'builder.js', array(), AD_ADDONS_VERSION, true );
-			wp_add_inline_script( 'ad-scene-builder', 'window.AD_SCENE_ENGINE=' . wp_json_encode( $url . 'scene.js?ver=' . AD_ADDONS_VERSION ) . ';', 'before' );
+			wp_add_inline_script( 'ad-scene-builder', 'window.AD_SCENE_ENGINE=' . wp_json_encode( $url . 'scene.js?ver=' . AD_ADDONS_VERSION ) . ';window.AD_SCENE_OPEN=' . wp_json_encode( __( 'Apri la pagina per vederla', 'ad-bricks-addons' ) ) . ';', 'before' );
 		}
 	}
 );

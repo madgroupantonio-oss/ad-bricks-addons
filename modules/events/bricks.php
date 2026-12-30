@@ -458,7 +458,7 @@ function ad_events_tag_text( $name, $format, $post_id, $context ) {
 	switch ( $name ) {
 		case 'start':
 		case 'end':
-			return ad_events_format( $o[ $name ], $format ? $format : ( ad_events_lang() ? 'j F Y' : get_option( 'date_format' ) ) );
+			return ad_events_format( $o[ $name ], $format ? $format : ( in_array( ad_events_lang(), array( 'it', 'fr' ), true ) ? 'j F Y' : get_option( 'date_format' ) ) );
 		case 'range':
 			return 'short' === $format ? $o['range_short'] : $o['range'];
 		case 'month':

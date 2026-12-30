@@ -5,7 +5,7 @@ import { slots, sentence, nthLabel, dayName, textOn } from './recur.js';
 const { useState, useEffect, useMemo, useRef, createRoot } = wp.element;
 const C = window.AD_EVENTS_ADMIN;
 const PALETTE = [['#A6B644', 'Oliva'], ['#C91F1F', 'Rosso'], ['#F6D500', 'Giallo'], ['#007F96', 'Verde acqua'], ['#E5368A', 'Rosa'], ['#2F6FDE', 'Blu'], ['#F28C28', 'Arancio'], ['#1F2A30', 'Antracite']];
-const DAYS = [['L', 'Lunedì'], ['M', 'Martedì'], ['M', 'Mercoledì'], ['G', 'Giovedì'], ['V', 'Venerdì'], ['S', 'Sabato'], ['D', 'Domenica']];
+const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'].map((name) => [name[0], name]);
 
 const api = (path, data, method) => wp.apiFetch({ path: '/ad-addons/v1/' + path, ...(data || method ? { method: method || 'POST', data } : {}) });
 const link = (args) => C.url + Object.entries(args).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');

@@ -1,5 +1,14 @@
 # Registro delle modifiche
 
+## 0.15.10
+
+- Il plugin parla inglese quando WordPress lavora in inglese: impostazioni, pannelli, elementi e controlli di Bricks, widget, email, testi per i visitatori e guida. Con le altre lingue resta in italiano. Nell'amministrazione vale la lingua del profilo, sul sito quella di WordPress.
+- Eventi: "Inglese" tra le lingue delle scritte per i visitatori. Un sito in italiano può avere gli eventi in inglese, e viceversa.
+- Traduzioni: nelle pagine in inglese le scritte del plugin sono già pronte. Quelle scritte in "Testi del sito" vincono sempre.
+- Eventi: le email per chi prenota e per chi gestisce restano nella lingua del sito, anche se il profilo di chi lavora è in un'altra lingua.
+- Le email e i testi che non hai cambiato seguono la lingua. Quelli scritti da te restano come sono.
+- SEO: gli orari di apertura accettano anche i giorni in inglese, per esempio "mon-fri 9-18".
+
 ## 0.15.9
 
 - Eventi di rete: nuova opzione "Gli eventi condivisi si aprono", nella scheda "Eventi di rete" del sito principale. Con "sul sito che li ha creati" elenchi, calendario, tag di Bricks, file del calendario e pulsante "Vedi" portano a quel sito, e le pagine degli altri ci rimandano con un 301 che conserva la data. Con "sul sito in cui ti trovi" tutto resta come prima.

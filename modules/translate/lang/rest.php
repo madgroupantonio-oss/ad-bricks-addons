@@ -407,7 +407,7 @@ function ad_lang_all_strings() {
 	}
 	foreach ( AD_LANG_FIELDS as $key ) {
 		if ( ad_addons_module_active( strtok( $key, '_' ) ) ) {
-			$add( ad_addons_get( $key ), 0 === strpos( $key, 'events' ) ? __( 'Email degli eventi', 'ad-bricks-addons' ) : __( 'Manutenzione', 'ad-bricks-addons' ) );
+			$add( ad_addons_italian( (string) ad_addons_get( $key ) ), 0 === strpos( $key, 'events' ) ? __( 'Email degli eventi', 'ad-bricks-addons' ) : __( 'Manutenzione', 'ad-bricks-addons' ) );
 		}
 	}
 	if ( post_type_exists( 'ad_scene' ) ) {

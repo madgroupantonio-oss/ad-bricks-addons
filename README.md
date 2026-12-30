@@ -26,7 +26,10 @@ Il sorgente è in `src/`, il risultato compilato in `modules/<nome>/build` e va 
 `npm install`, poi `npm run build` e `npm test`.
 
 ## Guida
-Il testo è in `src/guide/`, un file per modulo; `npm run build` crea `includes/guide.html`, che va messo nel commit. Va aggiornato a ogni versione.
+Il testo è in `src/guide/`, un file per modulo; `npm run build` crea `includes/guide.html`, che va messo nel commit. Va aggiornato a ogni versione, insieme alla versione inglese in `src/guide/en/` (`includes/guide-en.html`).
+
+## Inglese
+I testi si scrivono in italiano nel codice, quelli PHP dentro `__()`. L'inglese sta in `src/lang/en.json`, `"italiano": "inglese"`; `null` vuol dire uguale. `npm run build` si ferma con l'elenco dei testi senza traduzione e crea `includes/lang-en.php` e i pannelli `*.en.js`, che vanno messi nel commit.
 
 ## Aggiungere un modulo
 1. Crea `modules/<nome>/<nome>.php` e, se ha impostazioni, `modules/<nome>/fields.php` che restituisce l'elenco dei campi.

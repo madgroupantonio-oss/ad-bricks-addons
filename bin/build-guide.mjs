@@ -4,7 +4,8 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) => s.split(/(`[^`]+`)/).map((part, i) => (i % 2 ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part)
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-  .replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>'))).join('');
+  .replace(/\[([^\]]+)\]\((https:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/\[([^\]]+)\]\((#[^)\s]+)\)/g, '<a href="$2">$1</a>'))).join('');
 const slug = (s) => s.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/\s+/g, '-');
 
 function convert(text, id) {
@@ -33,5 +34,14 @@ function convert(text, id) {
   return { index: `<li>${sub}</li>`, body: `<section class="ad-card">\n${out.join('\n')}\n</section>` };
 }
 
-const parts = readdirSync('src/guide').filter((f) => f.endsWith('.md')).sort().map((f) => convert(readFileSync('src/guide/' + f, 'utf8'), f.replace(/^\d+-|\.md$/g, '')));
-writeFileSync('includes/guide.html', `<nav class="ad-guide-index" aria-label="Indice della guida"><ul>${parts.map((p) => p.index).join('')}</ul></nav>\n<div class="ad-guide-text">\n${parts.map((p) => p.body).join('\n')}\n</div>\n`);
+function guide(dir, out, label) {
+  const parts = readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => convert(readFileSync(`${dir}/${f}`, 'utf8'), f.replace(/^\d+-|\.md$/g, '')));
+  writeFileSync(out, `<nav class="ad-guide-index" aria-label="${label}"><ul>${parts.map((p) => p.index).join('')}</ul></nav>\n<div class="ad-guide-text">\n${parts.map((p) => p.body).join('\n')}\n</div>\n`);
+  return parts.length;
+}
+
+// Le due lingue hanno gli stessi capitoli, con gli stessi nomi di file: i link ai moduli valgono per entrambe.
+if (guide('src/guide', 'includes/guide.html', 'Indice della guida') !== guide('src/guide/en', 'includes/guide-en.html', 'Guide contents')) {
+  console.error('Alla guida inglese (src/guide/en) manca un capitolo.');
+  process.exit(1);
+}

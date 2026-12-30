@@ -53,7 +53,7 @@ function ad_seo_enqueue_admin( $hook ) {
 	wp_enqueue_style( 'ad-addons-admin', AD_ADDONS_URL . 'assets/admin.css', array(), AD_ADDONS_VERSION );
 	wp_enqueue_style( 'ad-seo-light', AD_ADDONS_URL . 'modules/seo/light.css', array(), AD_ADDONS_VERSION );
 	wp_enqueue_style( 'ad-seo', AD_ADDONS_URL . 'modules/seo/seo.css', array( 'ad-addons-admin' ), AD_ADDONS_VERSION );
-	wp_enqueue_script( 'ad-seo', AD_ADDONS_URL . 'modules/seo/build/seo.js', array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
+	wp_enqueue_script( 'ad-seo', ad_addons_panel_url( 'seo' ), array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
 
 	$types = array();
 	foreach ( ad_seo_post_types() as $type ) {

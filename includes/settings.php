@@ -18,17 +18,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Campi dichiarati nel file di un modulo, anche se il modulo è spento. */
 function ad_addons_module_fields( $module ) {
 	static $cache = array();
-	if ( ! isset( $cache[ $module ] ) ) {
-		$file             = AD_ADDONS_DIR . "modules/{$module}/fields.php";
-		$fields           = is_readable( $file ) ? include $file : array();
-		$cache[ $module ] = array_map(
+	// Le email degli eventi possono avere una lingua diversa dal resto: un elenco per ognuna.
+	$lang = function_exists( 'ad_events_lang' ) ? ad_events_lang() : '';
+	$lang = $lang ? $lang : ( ad_addons_english_on() ? 'en' : 'it' );
+	if ( ! isset( $cache[ $lang ][ $module ] ) ) {
+		$file                      = AD_ADDONS_DIR . "modules/{$module}/fields.php";
+		$fields                    = is_readable( $file ) ? include $file : array();
+		$cache[ $lang ][ $module ] = array_map(
 			function ( $field ) use ( $module ) {
 				return $field + array( 'module' => $module );
 			},
 			$fields
 		);
 	}
-	return $cache[ $module ];
+	return $cache[ $lang ][ $module ];
 }
 
 /** Campi dei moduli accesi, o di tutti i moduli (serve per importare). */
@@ -147,13 +150,15 @@ function ad_addons_sanitize_field( $field, $raw ) {
 		case 'select':
 			return isset( $field['options'][ $raw ] ) ? $raw : $field['default'];
 		case 'textarea':
-			return sanitize_textarea_field( $raw );
+			$text = sanitize_textarea_field( $raw );
+			return str_replace( "\r", '', $text ) === $field['default'] ? ad_addons_italian( $field['default'] ) : $text;
 		case 'image':
 			return esc_url_raw( $raw );
 		case 'hidden':
 			return call_user_func( $field['sanitize'], $raw );
 		default:
-			return sanitize_text_field( $raw );
+			$text = sanitize_text_field( $raw );
+			return $text === $field['default'] ? ad_addons_italian( $text ) : $text;
 	}
 }
 

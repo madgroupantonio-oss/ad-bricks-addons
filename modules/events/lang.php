@@ -1,7 +1,7 @@
 <?php
 /**
  * Lingua delle scritte che vede chi visita il sito: etichette, pulsanti, date,
- * modulo di prenotazione ed email. I pannelli restano in italiano.
+ * modulo di prenotazione ed email. L'inglese sta in includes/lang-en.php.
  *
  * Non dipende dalla lingua di WordPress: un sito in francese può avere
  * WordPress in inglese. Le traduzioni scritte in Traduzioni vincono su queste.
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Lingua da usare ora: "fr", "it" oppure '' per lasciare tutto com'è. */
+/** Lingua da usare ora: "fr", "it", "en" oppure '' per seguire WordPress. */
 function ad_events_lang() {
 	if ( empty( $GLOBALS['ad_events_visitor'] ) ) {
 		return '';
@@ -33,7 +33,9 @@ function ad_events_lang() {
 	if ( isset( ad_events_lang_names()[ $set ] ) ) {
 		return $set;
 	}
-	return 0 === strpos( get_locale(), 'fr' ) ? 'fr' : '';
+	// Chi gestisce il sito può averlo in un'altra lingua: le email che partono da lui restano in quella del sito.
+	$site = substr( get_locale(), 0, 2 );
+	return 'fr' === $site || ( isset( ad_events_lang_names()[ $site ] ) && 0 !== strpos( determine_locale(), $site ) ) ? $site : '';
 }
 
 /** Esegue una funzione che prepara testo per i visitatori. */
@@ -55,11 +57,10 @@ add_action(
 			return;
 		}
 		$GLOBALS['ad_events_visitor'] = true;
-		$words                        = 'fr' === ad_events_lang() ? ad_events_words() : array();
 		foreach ( array( get_post_type_object( 'ad_event' ), get_taxonomy( 'ad_event_cat' ), get_taxonomy( 'ad_event_tag' ) ) as $thing ) {
 			foreach ( array( 'name', 'singular_name' ) as $key ) {
-				if ( $thing && isset( $words[ $thing->labels->$key ] ) ) {
-					$thing->labels->$key = $words[ $thing->labels->$key ];
+				if ( $thing && ad_events_lang() ) {
+					$thing->labels->$key = translate( ad_addons_italian( $thing->labels->$key ), 'ad-bricks-addons' ); // phpcs:ignore WordPress.WP.I18n -- testi già nel plugin.
 				}
 			}
 		}
@@ -109,6 +110,12 @@ function ad_events_lang_names() {
 			'D' => array( 'dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab' ),
 			'F' => array( 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre' ),
 			'M' => array( 'gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic' ),
+		),
+		'en' => array(
+			'l' => array( 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday' ),
+			'D' => array( 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat' ),
+			'F' => array( 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December' ),
+			'M' => array( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec' ),
 		),
 		'fr' => array(
 			'l' => array( 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi' ),

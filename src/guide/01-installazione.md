@@ -23,6 +23,14 @@ In **SupermegaYeah toolkit > Pannello** ogni modulo ha un interruttore. All'iniz
 | Immagini WebP e video WebM | Sì | Sì |
 | Animazioni GSAP, Testi animati | Sì | No: l'interruttore resta bloccato |
 
+### Lingua del plugin
+
+Il plugin è in italiano. Quando WordPress è in inglese, pannelli, impostazioni, controlli di Bricks, email e questa guida passano da soli all'inglese.
+
+- Nell'amministrazione vale la lingua del tuo profilo: **Utenti > Profilo > Lingua**.
+- Sul sito vale la lingua del sito: **Impostazioni > Generali > Lingua del sito**.
+- Con ogni altra lingua il plugin resta in italiano. Le scritte degli eventi per i visitatori esistono anche in francese.
+
 ### Se una pagina si rompe
 
 Aggiungi uno di questi codici in fondo all'indirizzo per vederla senza quel modulo. Vale solo per quella visita.

@@ -130,7 +130,7 @@ Puoi mostrare nomi, codici o bandiere, in fila o in un menu a tendina. Con il co
 
 ### Testi del sito
 
-Nella scheda **Testi del sito** traduci quello che non sta in una pagina: nome e motto, voci di menu, widget, email degli eventi, scene e scritte del plugin. Le scritte del plugin compaiono nell'elenco dopo che qualcuno le ha viste su una pagina tradotta.
+Nella scheda **Testi del sito** traduci quello che non sta in una pagina: nome e motto, voci di menu, widget, email degli eventi, scene e scritte del plugin. L'inglese delle scritte del plugin c'è già; quelle nelle altre lingue compaiono nell'elenco dopo che qualcuno le ha viste su una pagina tradotta.
 
 Un campo vuoto mostra il testo originale. Qui non ci sono bozze: quello che salvi è subito online.
 
