@@ -292,7 +292,8 @@ function ad_events_same_date( $date_id ) {
 /**
  * Cerca le date degli eventi pubblicati.
  *
- * @param array $args scope (future|past|all|month), month (Y-m), cats (slug o id), status,
+ * @param array $args scope (future|past|all|month), month (Y-m), cats (slug o id),
+ *                    none (vero = nessun evento, perché cats vuoto vuol dire tutti), status,
  *                    featured, place, search, event_id, exclude, unique, order, per_page, page, offset.
  * @return array items (righe), total, pages.
  */
@@ -304,6 +305,7 @@ function ad_events_query( $args ) {
 			'scope'    => 'future',
 			'month'    => '',
 			'cats'     => array(),
+			'none'     => false,
 			'status'   => array(),
 			'featured' => false,
 			'place'    => '',
@@ -317,6 +319,13 @@ function ad_events_query( $args ) {
 			'offset'   => 0,
 		)
 	);
+	if ( $args['none'] ) {
+		return array(
+			'items' => array(),
+			'total' => 0,
+			'pages' => 0,
+		);
+	}
 	$table = ad_events_table();
 	$pre   = ad_net_prefix();
 	$now   = current_time( 'mysql' );

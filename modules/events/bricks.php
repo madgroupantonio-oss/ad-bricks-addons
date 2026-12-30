@@ -38,15 +38,8 @@ add_filter(
 /** Opzioni della ricerca, uguali nell'elemento e nella query. */
 function ad_events_query_controls( $required = array() ) {
 	$cats = array();
-	foreach ( (array) get_terms(
-		array(
-			'taxonomy'   => 'ad_event_cat',
-			'hide_empty' => false,
-		)
-	) as $term ) {
-		if ( $term instanceof WP_Term ) {
-			$cats[ $term->term_id ] = $term->name;
-		}
+	foreach ( ad_events_all_cats() as $term ) {
+		$cats[ $term->term_id ] = $term->name;
 	}
 	$controls = array(
 		'adEvScope'    => array(
@@ -69,11 +62,39 @@ function ad_events_query_controls( $required = array() ) {
 			'description' => __( 'Vuoto = mese in corso.', 'ad-bricks-addons' ),
 			'required'    => array( 'adEvScope', '=', 'month' ),
 		),
+		'adEvCatAuto'  => array(
+			'label'       => __( 'Categoria automatica', 'ad-bricks-addons' ),
+			'type'        => 'select',
+			'options'     => array(
+				'page'   => __( 'La stessa della pagina', 'ad-bricks-addons' ),
+				'latest' => __( 'Quella dell\'ultimo contenuto', 'ad-bricks-addons' ),
+			),
+			'placeholder' => __( 'No, scelgo io', 'ad-bricks-addons' ),
+			'description' => __( 'Cerca la categoria con lo stesso nome del titolo. Se non c\'è, l\'elenco resta vuoto.', 'ad-bricks-addons' ),
+		),
+		'adEvCatType'  => array(
+			'label'    => __( 'Tipo di contenuto', 'ad-bricks-addons' ),
+			'type'     => 'select',
+			'options'  => ad_events_auto_types(),
+			'required' => array( 'adEvCatAuto', '=', 'latest' ),
+		),
+		'adEvCatOrder' => array(
+			'label'       => __( 'Il più recente secondo', 'ad-bricks-addons' ),
+			'type'        => 'select',
+			'options'     => array(
+				'date' => __( 'Data di pubblicazione', 'ad-bricks-addons' ),
+				'slug' => __( 'Slug, dal più alto', 'ad-bricks-addons' ),
+			),
+			'placeholder' => __( 'Data di pubblicazione', 'ad-bricks-addons' ),
+			'required'    => array( 'adEvCatAuto', '=', 'latest' ),
+		),
 		'adEvCats'     => array(
 			'label'    => __( 'Categorie', 'ad-bricks-addons' ),
 			'type'     => 'select',
 			'multiple' => true,
 			'options'  => $cats,
+			// Con la scelta automatica quello già salvato resta, ma non conta.
+			'required' => array( 'adEvCatAuto', '!=', array( 'page', 'latest' ) ),
 		),
 		'adEvStatus'   => array(
 			'label'    => __( 'Stato', 'ad-bricks-addons' ),
@@ -127,16 +148,18 @@ function ad_events_query_controls( $required = array() ) {
 
 /** Dalle impostazioni di Bricks agli argomenti di ad_events_query. */
 function ad_events_bricks_args( $settings ) {
-	$post = get_queried_object_id();
+	$page = ad_events_page();
+	$auto = ad_events_auto_cats( $settings );
 	return array(
 		'scope'    => $settings['adEvScope'] ?? 'future',
 		'month'    => ! empty( $settings['adEvMonth'] ) ? $settings['adEvMonth'] : ( 'month' === ( $settings['adEvScope'] ?? '' ) ? current_time( 'Y-m' ) : '' ),
-		'cats'     => array_filter( (array) ( $settings['adEvCats'] ?? array() ) ),
+		'cats'     => null === $auto ? array_filter( (array) ( $settings['adEvCats'] ?? array() ) ) : $auto,
+		'none'     => array() === $auto,
 		'status'   => array_filter( (array) ( $settings['adEvStatus'] ?? array() ) ),
 		'place'    => (string) ( $settings['adEvPlace'] ?? '' ),
 		'featured' => ! empty( $settings['adEvFeatured'] ),
 		'unique'   => ! empty( $settings['adEvUnique'] ),
-		'exclude'  => ! empty( $settings['adEvExclude'] ) && 'ad_event' === get_post_type( $post ) ? $post : 0,
+		'exclude'  => ! empty( $settings['adEvExclude'] ) && 'post' === $page[0] && 'ad_event' === get_post_type( $page[1] ) ? $page[1] : 0,
 		'order'    => $settings['adEvOrder'] ?? '',
 		'per_page' => (int) ( $settings['adEvPerPage'] ?? 9 ),
 	);
@@ -241,6 +264,20 @@ add_filter(
 		}
 		ad_events_bricks_result( $query->element_id, $found );
 		return $found['items'];
+	},
+	10,
+	2
+);
+
+// Con la cache dei query loop accesa, due pagine con categorie o lingue diverse non ricevono lo stesso elenco.
+add_filter(
+	'bricks/query/cache_key',
+	function ( $key, $query = null ) {
+		if ( ! is_object( $query ) || AD_EVENTS_QUERY !== ( $query->object_type ?? '' ) ) {
+			return $key;
+		}
+		$lang = function_exists( 'ad_lang_current' ) ? ad_lang_current() : '';
+		return $key . '_' . md5( $lang . wp_json_encode( ad_events_bricks_args( (array) $query->settings ) ) );
 	},
 	10,
 	2

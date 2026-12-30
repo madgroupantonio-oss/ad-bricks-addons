@@ -650,16 +650,7 @@ function ad_net_forget( $event_id ) {
 function ad_net_purge() {
 	foreach ( array_keys( ad_net_sites() ) as $site ) {
 		switch_to_blog( $site );
-		if ( function_exists( 'wp_cache_clear_cache' ) ) {
-			wp_cache_clear_cache( $site );
-		}
-		if ( function_exists( 'sg_cachepress_purge_cache' ) ) {
-			sg_cachepress_purge_cache();
-		}
-		if ( function_exists( 'rocket_clean_domain' ) ) {
-			rocket_clean_domain();
-		}
-		do_action( 'litespeed_purge_all' );
+		ad_events_purge_pages();
 		do_action( 'ad_net_purge', $site );
 		restore_current_blog();
 	}
