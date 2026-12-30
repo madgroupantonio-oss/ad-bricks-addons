@@ -1869,5 +1869,12 @@
 	"Apri la pagina per vederla": "Open the page to see it",
 	"Tutto ciò che ho sempre desiderato dai plugin WordPress, racchiuso in un unico kit.": "Everything I've always wanted from WordPress plugins, packed into a single kit.",
 	"/vecchia-pagina/": "/old-page/",
-	"it": "en"
+	"it": "en",
+	"Gli eventi condivisi si aprono": "Shared events open",
+	"sul sito che li ha creati": "on the site that created them",
+	"sul sito in cui ti trovi": "on the site you are on",
+	"Con \"sul sito che li ha creati\" elenchi, calendario e condivisione portano lì, e le pagine degli altri siti ci rimandano da sole. Con \"sul sito in cui ti trovi\" ogni sito apre la sua pagina, e ai motori di ricerca indica quella del sito che ha creato l'evento.": "With \"on the site that created them\" lists, calendar and sharing lead there, and the pages of the other sites redirect to it by themselves. With \"on the site you are on\" each site opens its own page, and points search engines to the one on the site that created the event.",
+	"Siti che partecipano": "Participating sites",
+	"Gli eventi di questo sito si possono mostrare anche negli altri. Siti che partecipano e indirizzi:": "This site's events can also be shown on the others. Participating sites and addresses:",
+	"Impostazioni di Eventi di rete": "Network events settings"
 }

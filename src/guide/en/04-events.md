@@ -43,17 +43,25 @@ To turn it on:
 
 1. On every site that should show the events turn on the **Events** module.
 2. On the main site turn on **Network events**, in **SupermegaYeah toolkit > Dashboard**.
-3. On the main site open the **Events** settings: you find the sites that take part and those with a different time zone. Times are right only if the time zone is the same everywhere.
+3. On the main site open the **Network events** tab: you find the sites that take part and those with a different time zone. Times are right only if the time zone is the same everywhere.
 
 How it works:
 
 - **Show on**, in the event screen, chooses the sites where it appears. At first they are all on. The site that created it can't be removed.
 - Each site edits only the events created there. The main site can edit them all.
 - A change, a cancellation or the trash takes effect right away on all sites.
-- The event page opens on every site, with that site's look. For search engines the address of the site that created it counts, so the others are not duplicates.
 - Images uploaded from events go to the main site's library. Categories and extra fields are managed from there.
 - A category with the same name as the site is suggested by itself in new events. If there is none, the last one used is suggested.
 - Bookings are off on all participating sites.
+
+You choose where a shared event opens on the main site, in the **Network events** tab, with **Shared events open**:
+
+| Choice | What happens |
+| --- | --- |
+| on the site you are on | Each site opens its own page, with its own look. This is the initial choice |
+| on the site that created them | Lists, calendar, Bricks tags, calendar files and the **View** button lead to the site that created the event. The pages of the other sites redirect there by themselves and keep the chosen date |
+
+In both cases search engines count a single page, the one on the site that created the event, and the event is only in that site's sitemap. It works with the SEO module, with Yoast and with the WordPress sitemap. When you change the choice the plugin clears the page cache of all sites; if you use a CDN, clear that yourself.
 
 Limits:
 
