@@ -120,11 +120,14 @@ function ad_events_enqueue_admin( $hook ) {
 add_action(
 	'ad_addons_before_fields',
 	function ( $module ) {
+		if ( 'network' === $module && ad_net_on() ) {
+			ad_net_render_status();
+		}
 		if ( 'events' === $module && ad_net_on() ) {
 			if ( ad_net_away() ) {
 				echo '<section class="ad-card"><h2>' . esc_html__( 'Eventi di rete', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'Questo sito mostra gli eventi della rete. Categorie, campi in più e siti che partecipano si gestiscono dal sito principale. Le prenotazioni sono spente.', 'ad-bricks-addons' ) . '</p></section>';
 			} else {
-				ad_net_render_status();
+				echo '<section class="ad-card"><h2>' . esc_html__( 'Eventi di rete', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'Gli eventi di questo sito si possono mostrare anche negli altri. Siti che partecipano e indirizzi:', 'ad-bricks-addons' ) . ' <a href="' . esc_url( ad_addons_page_url( 'network' ) ) . '">' . esc_html__( 'Impostazioni di Eventi di rete', 'ad-bricks-addons' ) . '</a></p></section>';
 			}
 		} elseif ( 'events' === $module ) {
 			echo '<section class="ad-card"><h2>' . esc_html__( 'Perché le email arrivino', 'ad-bricks-addons' ) . '</h2><p>' . esc_html__( 'Il sito deve spedire con un SMTP, altrimenti conferme e promemoria finiscono spesso nello spam.', 'ad-bricks-addons' ) . '</p><p>' . esc_html__( 'I promemoria partono quando qualcuno visita il sito. Su SiteGround imposta un cron reale ogni ora in Site Tools > Devs > Cron Jobs, così partono anche senza visite.', 'ad-bricks-addons' ) . '</p></section>';

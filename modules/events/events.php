@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/role.php';
 require_once __DIR__ . '/network.php';
+require_once __DIR__ . '/network-urls.php';
 require_once __DIR__ . '/dates.php';
 require_once __DIR__ . '/data.php';
 require_once __DIR__ . '/auto.php';

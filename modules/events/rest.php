@@ -171,7 +171,7 @@ function ad_events_edit_cats() {
 	return current_user_can( 'edit_others_posts' ) && ! ad_net_away();
 }
 
-/** Pagina dell'evento: se il sito principale non lo mostra, quella del sito che lo ha creato. */
+/** Pagina dell'evento: se il sito principale non lo mostra, o se si aprono tutti lì, quella del sito che lo ha creato. */
 function ad_events_rest_url( $id ) {
 	return ad_net_on() && ! ad_net_shown( $id ) ? ad_net_home_url( $id ) : get_permalink( $id );
 }

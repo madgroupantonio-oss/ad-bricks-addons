@@ -43,17 +43,25 @@ Per accenderlo:
 
 1. In ogni sito che deve mostrare gli eventi accendi il modulo **Eventi**.
 2. Nel sito principale accendi **Eventi di rete**, in **SupermegaYeah toolkit > Pannello**.
-3. Nel sito principale apri le impostazioni di **Eventi**: trovi i siti che partecipano e quelli con un fuso orario diverso. Gli orari sono giusti solo se il fuso è uguale dappertutto.
+3. Nel sito principale apri la scheda **Eventi di rete**: trovi i siti che partecipano e quelli con un fuso orario diverso. Gli orari sono giusti solo se il fuso è uguale dappertutto.
 
 Come funziona:
 
 - **Mostra su**, nella schermata dell'evento, sceglie i siti dove compare. All'inizio sono tutti accesi. Il sito che lo ha creato non si può togliere.
 - Ogni sito modifica solo gli eventi creati lì. Dal sito principale si modificano tutti.
 - Una modifica, un annullamento o il cestino valgono subito in tutti i siti.
-- La pagina dell'evento si apre in ogni sito, con il suo aspetto. Per i motori di ricerca vale l'indirizzo del sito che lo ha creato, così le altre non sono doppioni.
 - Le immagini caricate dagli eventi vanno nella libreria del sito principale. Categorie e campi in più si gestiscono da lì.
 - Una categoria con lo stesso nome del sito viene proposta da sola negli eventi nuovi. Se non c'è, viene proposta l'ultima usata.
 - Le prenotazioni sono spente in tutti i siti che partecipano.
+
+Dove si apre un evento condiviso lo scegli nel sito principale, nella scheda **Eventi di rete**, con **Gli eventi condivisi si aprono**:
+
+| Scelta | Cosa succede |
+| --- | --- |
+| sul sito in cui ti trovi | Ogni sito apre la sua pagina, con il suo aspetto. È la scelta iniziale |
+| sul sito che li ha creati | Elenchi, calendario, tag di Bricks, file del calendario e pulsante **Vedi** portano al sito che ha creato l'evento. Le pagine degli altri siti ci rimandano da sole e conservano la data scelta |
+
+In tutti e due i casi per i motori di ricerca vale una pagina sola, quella del sito che ha creato l'evento, e l'evento sta solo nella sitemap di quel sito. Funziona con il modulo SEO, con Yoast e con la sitemap di WordPress. Quando cambi scelta il plugin svuota la cache di pagina di tutti i siti; se usi una CDN, svuotala tu.
 
 Limiti:
 
