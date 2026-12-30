@@ -27,7 +27,7 @@ add_action(
 
 function ad_addons_render_guide() {
 	echo '<div class="wrap ad-panel ad-guide"><h1>' . esc_html__( 'Guida', 'ad-bricks-addons' ) . ' <span class="ad-version">' . esc_html( AD_ADDONS_VERSION ) . '</span></h1><hr class="wp-header-end"><div class="ad-guide-grid">';
-	readfile( AD_ADDONS_DIR . 'includes/guide.html' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- file del plugin, senza dati esterni.
+	readfile( AD_ADDONS_DIR . 'includes/guide' . ( ad_addons_english_on() ? '-en' : '' ) . '.html' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- file del plugin, senza dati esterni.
 	echo '</div></div>';
 }
 

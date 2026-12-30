@@ -92,6 +92,8 @@ Per rifare il controllo o includere le bozze usa il pulsante **Analizza tutto**.
 - Con un filtro o una ricerca attivi il testo diventa **Analizza questi N** e controlla solo i contenuti filtrati. Per riavere Analizza tutto, svuota Cerca e rimetti Tipo su "Tutti" e Mostra su "Tutto".
 - Se è grigio, c'è un'analisi in corso oppure ci sono modifiche da salvare: premi Salva o Annulla in basso.
 
+La leggibilità usa l'indice Gulpease, pensato per l'italiano: sulle pagine in altre lingue è solo indicativa.
+
 I semafori sono consigli, non un voto di Google.
 
 ### Le altre schede del riepilogo

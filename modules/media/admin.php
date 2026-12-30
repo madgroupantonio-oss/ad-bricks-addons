@@ -26,7 +26,7 @@ add_action(
 			return;
 		}
 		wp_enqueue_style( 'ad-media', AD_ADDONS_URL . 'modules/media/media.css', array(), AD_ADDONS_VERSION );
-		wp_enqueue_script( 'ad-media', AD_ADDONS_URL . 'modules/media/build/media.js', array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
+		wp_enqueue_script( 'ad-media', ad_addons_panel_url( 'media' ), array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
 		wp_add_inline_script(
 			'ad-media',
 			'window.AD_MEDIA=' . wp_json_encode(

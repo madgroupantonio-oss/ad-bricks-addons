@@ -60,7 +60,7 @@ add_action(
 		if ( ! ad_tr_has_panel() ) {
 			return;
 		}
-		wp_enqueue_script( 'ad-translate', $url . 'build/translate.js', array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
+		wp_enqueue_script( 'ad-translate', ad_addons_panel_url( 'translate' ), array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
 		wp_add_inline_script(
 			'ad-translate',
 			'window.AD_TRANSLATE=' . wp_json_encode(

@@ -87,7 +87,7 @@ add_action(
 			);
 		}
 		wp_register_script( 'ad-lingue-block', AD_ADDONS_URL . 'modules/translate/lang/block.js', array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render' ), AD_ADDONS_VERSION, true );
-		wp_add_inline_script( 'ad-lingue-block', 'window.AD_LINGUE=' . wp_json_encode( array_map( fn( $option ) => $option[0], ad_lang_switcher_options() ), JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
+		wp_add_inline_script( 'ad-lingue-block', 'window.AD_LINGUE=' . wp_json_encode( array_map( fn( $option ) => $option[0], ad_lang_switcher_options() ), JSON_HEX_TAG | JSON_HEX_AMP ) . ';window.AD_LINGUE_TITLE=' . wp_json_encode( __( 'Lingue', 'ad-bricks-addons' ) ) . ';', 'before' );
 		register_block_type(
 			'ad-addons/lingue',
 			array(

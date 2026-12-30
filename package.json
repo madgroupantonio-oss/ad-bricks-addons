@@ -2,10 +2,11 @@
   "name": "ad-bricks-addons",
   "private": true,
   "scripts": {
-    "build": "node bin/build-js.mjs && node bin/build-guide.mjs",
+    "build": "node bin/build-js.mjs && node bin/build-lang.mjs && node bin/build-guide.mjs",
     "test": "node --test src/*/*.test.mjs"
   },
   "devDependencies": {
+    "@babel/parser": "^8.1.9",
     "esbuild": "^0.28.2",
     "mediabunny": "^1.66.8"
   }

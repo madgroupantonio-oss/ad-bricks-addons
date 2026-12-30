@@ -78,7 +78,7 @@ function ad_events_enqueue_admin( $hook ) {
 	wp_enqueue_style( 'ad-leaflet', $url . 'vendor/leaflet.css', array(), '1.9.4' );
 	wp_enqueue_style( 'ad-events-admin', $url . 'admin.css', array( 'ad-addons-admin' ), AD_ADDONS_VERSION );
 	wp_enqueue_script( 'ad-leaflet', $url . 'vendor/leaflet.js', array(), '1.9.4', true );
-	wp_enqueue_script( 'ad-events-admin', $url . 'build/events.js', array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'ad-leaflet' ), AD_ADDONS_VERSION, true );
+	wp_enqueue_script( 'ad-events-admin', ad_addons_panel_url( 'events' ), array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'ad-leaflet' ), AD_ADDONS_VERSION, true );
 	$statuses = array();
 	foreach ( ad_events_statuses() as $value => $label ) {
 		$statuses[] = array( $value, $label );

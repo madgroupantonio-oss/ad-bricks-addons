@@ -9,7 +9,7 @@
 				});
 			});
 			return el.createElement('div', editor.useBlockProps(),
-				el.createElement(editor.InspectorControls, null, el.createElement(ui.PanelBody, { title: 'Lingue' }, toggles)),
+				el.createElement(editor.InspectorControls, null, el.createElement(ui.PanelBody, { title: window.AD_LINGUE_TITLE }, toggles)),
 				el.createElement(ui.Disabled, null, el.createElement(Preview.default || Preview, { block: 'ad-addons/lingue', attributes: props.attributes, skipBlockSupportAttributes: true })));
 		},
 		save: function () { return null; }

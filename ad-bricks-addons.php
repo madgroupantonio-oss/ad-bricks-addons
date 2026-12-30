@@ -16,6 +16,7 @@ define( 'AD_ADDONS_VERSION', '0.15.8' );
 define( 'AD_ADDONS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AD_ADDONS_URL', plugin_dir_url( __FILE__ ) );
 
+require_once AD_ADDONS_DIR . 'includes/i18n.php';
 require_once AD_ADDONS_DIR . 'includes/modules.php';
 require_once AD_ADDONS_DIR . 'includes/settings.php';
 require_once AD_ADDONS_DIR . 'includes/transfer.php';

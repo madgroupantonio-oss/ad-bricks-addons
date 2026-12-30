@@ -56,7 +56,7 @@ function ad_event_render_booking( $o ) {
 		$html .= '<label>' . esc_html__( 'Posti', 'ad-bricks-addons' ) . '<input type="number" name="seats" value="1" min="1" max="' . $max . '" required></label>';
 	}
 	$html   .= '</div><label>' . esc_html__( 'Note (facoltative)', 'ad-bricks-addons' ) . '<textarea name="note" rows="3" maxlength="1000"></textarea></label>';
-	$html   .= '<label class="ad-event-hp" aria-hidden="true">Sito<input type="text" name="website" tabindex="-1" autocomplete="off"></label>';
+	$html   .= '<label class="ad-event-hp" aria-hidden="true">' . esc_html__( 'Sito', 'ad-bricks-addons' ) . '<input type="text" name="website" tabindex="-1" autocomplete="off"></label>';
 	$privacy = get_privacy_policy_url();
 	$html   .= '<label class="ad-event-check"><input type="checkbox" name="privacy" value="1" required><span>' . ( $privacy
 		/* translators: %s: indirizzo della pagina privacy */

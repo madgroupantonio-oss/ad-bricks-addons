@@ -210,9 +210,18 @@ function ad_seo_schema_business( $home ) {
 	return $data;
 }
 
-/** Legge righe come "lun-ven 09:00-13:00" o "sab, dom 10-12". Le righe non valide si saltano. */
+/** Legge righe come "lun-ven 09:00-13:00", "sab, dom 10-12" o "mon-fri 9-13". Le righe non valide si saltano. */
 function ad_seo_hours( $text ) {
 	$names = array( 'lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom' );
+	$other = array(
+		'mon' => 'lun',
+		'tue' => 'mar',
+		'wed' => 'mer',
+		'thu' => 'gio',
+		'fri' => 'ven',
+		'sat' => 'sab',
+		'sun' => 'dom',
+	);
 	$codes = array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
 	$out   = array();
 	foreach ( preg_split( '/\R/', strtolower( remove_accents( $text ) ) ) as $line ) {
@@ -222,8 +231,9 @@ function ad_seo_hours( $text ) {
 		$days = array();
 		foreach ( preg_split( '/\s*,\s*/', $m[1] ) as $part ) {
 			$range = array_map(
-				function ( $day ) use ( $names ) {
-					return array_search( substr( trim( $day ), 0, 3 ), $names, true );
+				function ( $day ) use ( $names, $other ) {
+					$day = substr( trim( $day ), 0, 3 );
+					return array_search( $other[ $day ] ?? $day, $names, true );
 				},
 				preg_split( '/\s*[-–]\s*/u', $part )
 			);

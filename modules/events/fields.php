@@ -37,10 +37,11 @@ return array(
 		'options' => array(
 			'auto' => __( 'Automatica: segue la lingua di WordPress', 'ad-bricks-addons' ),
 			'it'   => __( 'Italiano', 'ad-bricks-addons' ),
+			'en'   => __( 'Inglese', 'ad-bricks-addons' ),
 			'fr'   => __( 'Francese', 'ad-bricks-addons' ),
 		),
 		'section' => $general,
-		'desc'    => __( 'Vale per etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli restano in italiano. Se il sito ha più lingue, ogni pagina usa la sua.', 'ad-bricks-addons' ),
+		'desc'    => __( 'Vale per etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli seguono la lingua del tuo profilo: italiano o inglese. Se il sito ha più lingue, ogni pagina usa la sua.', 'ad-bricks-addons' ),
 	),
 	array(
 		'key'     => 'events_map_type',

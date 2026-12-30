@@ -28,7 +28,7 @@ add_action(
 		wp_enqueue_media();
 		wp_enqueue_style( 'ad-addons-admin', AD_ADDONS_URL . 'assets/admin.css', array(), AD_ADDONS_VERSION );
 		wp_enqueue_style( 'ad-scene-admin', $url . 'admin.css', array( 'ad-addons-admin' ), AD_ADDONS_VERSION );
-		wp_enqueue_script( 'ad-scene-admin', $url . 'build/scene.js', array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
+		wp_enqueue_script( 'ad-scene-admin', ad_addons_panel_url( 'scene' ), array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready' ), AD_ADDONS_VERSION, true );
 		wp_add_inline_script(
 			'ad-scene-admin',
 			'window.AD_SCENE_ADMIN=' . wp_json_encode(

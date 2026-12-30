@@ -598,6 +598,10 @@ function ad_lang_gettext( $translated, $text ) {
 		return $translated;
 	}
 	$to = ad_lang_t( $text );
+	// L'inglese è già nel plugin: arriva dopo, e qui non serve chiederlo.
+	if ( $to === $text && 0 === strpos( ad_lang_list()[ ad_lang_current() ]['locale'], 'en' ) && isset( ad_addons_english_words()[ $text ] ) ) {
+		return ad_addons_english_words()[ $text ];
+	}
 	if ( $to === $text && ( did_action( 'wp' ) || defined( 'REST_REQUEST' ) ) && preg_match( '/\p{L}{2}/u', $text ) ) {
 		ad_lang_seen( $text, 'Scritte del plugin' );
 	}

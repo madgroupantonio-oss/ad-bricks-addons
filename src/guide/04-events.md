@@ -149,9 +149,9 @@ Prima di aprire le prenotazioni:
 
 La mappa si carica solo dopo il consenso ai cookie di CookieFirst o quando il visitatore preme il pulsante. Lo scegli in **Consenso per la mappa**.
 
-### Scritte in francese
+### Lingua delle scritte per i visitatori
 
-In **Eventi > Impostazioni** scegli **Lingua delle scritte per i visitatori**: automatica, italiano o francese. Cambiano etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli restano in italiano.
+In **Eventi > Impostazioni** scegli **Lingua delle scritte per i visitatori**: automatica, italiano, inglese o francese. Cambiano etichette, pulsanti, date, modulo di prenotazione ed email. I pannelli seguono la lingua del tuo profilo.
 
 - **Automatica** segue la lingua di WordPress. Se il sito è in francese ma WordPress è in inglese, scegli **Francese**.
 - Se il sito ha più lingue, ogni pagina usa la sua, qualunque sia la scelta.
